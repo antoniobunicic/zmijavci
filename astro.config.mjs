@@ -8,6 +8,14 @@ export default defineConfig({
   // Bez ugrađenih skripti i podataka, da stroga CSP politika može ostati bez 'unsafe-inline'.
   // Jedan CSS za cijelu stranicu: manje blokirajućih zahtjeva, a preglednik ga pamti između stranica.
   vite: { build: { assetsInlineLimit: 0, cssCodeSplit: false } },
+  // AVIF s punom kromom (4:4:4, zadano u sharpu) neki iPhonei ne znaju dekodirati i pokažu
+  // slomljenu sliku umjesto da padnu na WebP. 4:2:0 svi podržavaju, a datoteke su i manje.
+  image: {
+    service: {
+      entrypoint: './src/lib/image-service.ts',
+      config: { avif: { chromaSubsampling: '4:2:0' } },
+    },
+  },
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/404'),
