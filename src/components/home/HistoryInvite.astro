@@ -1,0 +1,36 @@
+---
+import '../../styles/components/history-invite.css';
+import { eras, historyCopy } from '../../data/history';
+import { introCopy } from '../../data/intro';
+import { historyPath } from '../../i18n/routes';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const [oldest] = eras;
+/** Postaje vremeplova, od danas unatrag: mostovi, stećci, bazilika i prve utvrde. */
+const stops = ['mostovi', 'stecci', 'bazilika', 'gradine'].map((id) => eras.find((era) => era.id === id)!.year);
+---
+
+<a href={historyPath(lang)} class="container history-invite">
+  <div
+    class="history-invite__scene"
+    data-time-machine
+    data-stops={stops.join()}
+    data-year-suffix={lang === 'hr' ? '.' : ''}
+    data-before-christ={historyCopy.beforeChrist[lang]}
+    aria-hidden="true"
+  >
+    <span class="history-invite__year" data-time-machine-year>{oldest.sign[lang]}</span>
+    <span class="history-invite__line"><span data-time-machine-line></span></span>
+  </div>
+  <div class="history-invite__foot">
+    <span class="history-invite__title">{introCopy[lang].history}</span>
+    <span class="history-invite__arrow" aria-hidden="true">→</span>
+  </div>
+</a>
+
+<script src="../../scripts/history-invite.ts"></script>

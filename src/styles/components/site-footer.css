@@ -16,9 +16,12 @@
   translate: 0 calc((1 - var(--rise, 1)) * 60%);
 }
 .site-footer.is-near .site-footer__wordmark span {
-  background: #C9A25A url('../../assets/images/podnozje-natpis.webp') 50% calc(28% - var(--rise, 1) * 22%) / 112% auto;
-  filter: brightness(1.22) saturate(1.1);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  background: url('../../assets/images/podnozje-natpis.webp') 50% calc(28% - var(--rise, 1) * 22%) / 112% auto;
+  -webkit-background-clip: text; background-clip: text;
+}
+/* Tek kad je fotografija učitana, boja slova izblijedi i otkrije je. */
+.site-footer.is-ready .site-footer__wordmark span {
+  color: transparent; filter: brightness(1.22) saturate(1.1); transition: color .9s ease, filter .9s ease;
 }
 .site-footer__bottom {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;

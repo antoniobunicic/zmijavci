@@ -12,7 +12,7 @@ import river from '../assets/images/povijest/matica.webp';
 import bublin from '../assets/images/povijest/bublin.webp';
 import stecak from '../assets/images/povijest/stecak.webp';
 import map1675 from '../assets/images/povijest/karta-1675.webp';
-import cliff from '../assets/images/povijest/topana.webp';
+import walls from '../assets/images/povijest/topana.webp';
 import petrovica from '../assets/images/povijest/petrovica-mlinica.webp';
 import padica from '../assets/images/povijest/padica-mlinica.webp';
 import djogica from '../assets/images/povijest/djogica-mlinica.webp';
@@ -304,9 +304,9 @@ export const eras: Era[] = [
       },
       {
         key: 'topana',
-        src: cliff,
-        alt: { hr: 'Tvrđava na vrhu visoke stijene', en: 'A fortress on top of a high cliff' },
-        caption: { hr: 'Tvrđava Topana nad Modrim jezerom', en: 'Topana fortress above the Blue Lake' },
+        src: walls,
+        alt: { hr: 'Kamene zidine i kula tvrđave na stijeni', en: 'Stone walls and a tower of a fortress on a rock' },
+        caption: { hr: 'Zidine Topane u Imotskom', en: 'The walls of Topana in Imotski' },
       },
       {
         key: 'tvrdava',
@@ -794,10 +794,10 @@ export const credits: Credit[] = [
   },
   {
     text: { hr: 'Topana', en: 'Topana' },
-    author: same('Saxum'),
+    author: same('Vd2808'),
     licence: same('CC BY-SA 4.0'),
     licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
-    url: 'https://commons.wikimedia.org/wiki/File:Topana_overlooking_the_Blue_Lake_in_Imotski,_2021.jpg',
+    url: 'https://commons.wikimedia.org/wiki/File:Tvr%C4%91ava_Topana_izvana.jpg',
   },
   {
     text: { hr: 'Petrovića mlinica', en: 'Petrovića mill' },

@@ -2,14 +2,31 @@ import { createScrollScene } from './lib/scroll-scene';
 
 const footer = document.querySelector<HTMLElement>('[data-footer]');
 if (footer) {
-  // Fotografija u slovima je pozadina iz CSS-a, pa se skida tek blizu dna stranice.
+  const letters = footer.querySelector<HTMLElement>('.site-footer__wordmark span')!;
+
+  /** Slova postanu prozirna tek kad je fotografija iza njih spremna za crtanje; dotad su jednobojna. */
+  const showPicture = async () => {
+    footer.classList.add('is-near');
+    const source = getComputedStyle(letters).backgroundImage.match(/url\("?(.+?)"?\)/)?.[1];
+    if (!source) return;
+    const picture = new Image();
+    picture.src = source;
+    try {
+      await picture.decode();
+      footer.classList.add('is-ready');
+    } catch {
+      // Bez fotografije natpis ostaje jednobojan.
+    }
+  };
+
+  // Fotografija je pozadina iz CSS-a, pa se skida tek blizu dna stranice.
   const loader = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return;
-      footer.classList.add('is-near');
       loader.disconnect();
+      showPicture();
     },
-    { rootMargin: '100% 0px' },
+    { rootMargin: '200% 0px' },
   );
   loader.observe(footer);
 

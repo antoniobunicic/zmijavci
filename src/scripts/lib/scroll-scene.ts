@@ -56,4 +56,7 @@ export function createScrollScene({ target, progress, update, smoothing = 0.09 }
   window.addEventListener('scroll', () => isNear && request(), { passive: true });
   window.addEventListener('resize', jump);
   jump();
+
+  /** Za scenu kojoj se cilj promijeni i kad skrol miruje. */
+  return { refresh: () => isNear && request() };
 }

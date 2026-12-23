@@ -1,8 +1,10 @@
 ---
 import '../../styles/components/menu-lines.css';
 import '../../styles/components/floating-menu.css';
+import { Image } from 'astro:assets';
 import SiteMenu from '../layout/SiteMenu.astro';
-import { navItems } from '../../i18n/routes';
+import logo from '../../assets/images/logo-white.png';
+import { homePath, navItems } from '../../i18n/routes';
 import { ui, type Lang } from '../../i18n/ui';
 
 interface Props {
@@ -12,14 +14,19 @@ interface Props {
 
 const { lang, alternatePath } = Astro.props;
 const page = navItems(lang, false).find(({ key }) => key === 'history')!.label;
-const open = ui[lang].menu.open;
+const { menu } = ui[lang];
 ---
 
-<!-- Umjesto navigacije preko slike: dvije crte s imenom stranice otvaraju izbornik preko cijelog zaslona. -->
-<button type="button" class="floating-menu" data-menu-open data-floating-menu aria-haspopup="dialog" aria-label={`${page}, ${open}`}>
+<!-- Umjesto navigacije preko slike: lijevo golubica za povratak na naslovnicu i ime stranice, desno dvije crte za izbornik. -->
+<div class="floating-home" data-floating>
+  <a href={homePath(lang)} class="floating-home__link link-plain" aria-label={menu.home}>
+    <Image src={logo} alt="" width={31} height={44} densities={[1, 2]} loading="eager" />
+  </a>
+  <span class="floating-home__page">{page}</span>
+</div>
+<button type="button" class="floating-menu" data-menu-open data-floating aria-haspopup="dialog" aria-label={menu.open}>
   <span class="menu-lines" aria-hidden="true"></span>
-  <span class="floating-menu__label"><span>{page}</span><span>{open}</span></span>
 </button>
-<SiteMenu lang={lang} onHome={false} alternatePath={alternatePath} floating />
+<SiteMenu lang={lang} onHome={false} alternatePath={alternatePath} />
 
 <script src="../../scripts/history/floating-menu.ts"></script>

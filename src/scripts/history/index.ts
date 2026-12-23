@@ -1,3 +1,4 @@
+import { formatYear } from '../lib/year';
 import { clamp } from './math';
 import { easeStops, placements } from './route';
 import { createScene, type PictureSource } from './scene';
@@ -67,6 +68,10 @@ function start(root: HTMLElement) {
   let edgeTime = 0;
   let writtenFold = -1;
   let tickPlaces: number[] = [];
+  /** Početak i duljina crte te širina ispisane godine, u pikselima. */
+  let lineStart = 0;
+  let lineLength = 0;
+  let yearWidth = 0;
   const pointer: [number, number] = [0, 0];
   const look: [number, number] = [0, 0];
 
@@ -94,8 +99,18 @@ function start(root: HTMLElement) {
     return tickPlaces[from] + (tickPlaces[to] - tickPlaces[from]) * clamp(current - 1 - from);
   }
 
+  /** Godina stoji nad krajem ispunjene crte, ali na rubovima ne izlazi izvan nje. */
+  function placeYear(filled: number) {
+    const room = counter.parentElement!.clientWidth - yearWidth;
+    const left = clamp(lineStart + lineLength * filled - yearWidth / 2, 0, Math.max(0, room));
+    counter.style.setProperty('transform', `translate3d(${left.toFixed(1)}px, 0, 0)`);
+  }
+
   function measure() {
     placeTicks();
+    lineStart = line.parentElement!.offsetLeft;
+    lineLength = line.parentElement!.clientWidth;
+    yearWidth = counter.offsetWidth;
     root.style.setProperty('height', `${(allScreens + 1) * 100}svh`);
     top = root.getBoundingClientRect().top + window.scrollY;
     travel = Math.max(1, root.offsetHeight - canvas.clientHeight);
@@ -137,11 +152,6 @@ function start(root: HTMLElement) {
 
   const visit = (stop: number) => (stop === 1 && goal() < 0.5 ? land() : goTo(stop));
 
-  function formatYear(year: number) {
-    const isBefore = year < 0;
-    return `${Math.max(1, Math.abs(Math.round(year)))}${root.dataset.yearSuffix}${isBefore ? ` ${root.dataset.beforeChrist}` : ''}`;
-  }
-
   function activate(stop: number) {
     if (stop === active) return;
     active = stop;
@@ -160,13 +170,20 @@ function start(root: HTMLElement) {
       if (index + 1 === nearest) tick.setAttribute('aria-current', 'step');
       else tick.removeAttribute('aria-current');
     });
-    line.style.setProperty('transform', `scaleX(${lineAt(current).toFixed(4)})`);
+    const filled = lineAt(current);
+    line.style.setProperty('transform', `scaleX(${filled.toFixed(4)})`);
 
     // Početak je priča o imenu, pa brojač kreće tek od najstarijeg razdoblja.
     const from = clamp(Math.floor(current), 1, lastStop);
     const to = Math.min(from + 1, lastStop);
-    const text = current < INTERLUDE[1] ? '' : formatYear(years[from] + (years[to] - years[from]) * clamp(current - from));
-    if (text !== writtenYear) counter.textContent = writtenYear = text;
+    const text = current < INTERLUDE[1] ? '' : formatYear(years[from] + (years[to] - years[from]) * clamp(current - from), root.dataset.yearSuffix!, root.dataset.beforeChrist!);
+    if (text !== writtenYear) {
+      const isResized = text.length !== writtenYear.length;
+      counter.textContent = writtenYear = text;
+      // Znamenke su jednako široke, pa se širina mjeri samo kad se promijeni broj znakova.
+      if (isResized) yearWidth = counter.offsetWidth;
+    }
+    placeYear(filled);
   }
 
   function placeCaptions() {

@@ -13,9 +13,7 @@
 .site-menu::backdrop { background: var(--night); }
 html:has(.site-menu[open]) { overflow: hidden; }
 .site-menu__map { position: absolute; right: -22%; bottom: 0; height: 80%; width: auto; max-width: none; opacity: .13; pointer-events: none; }
-.site-menu__close { display: inline-flex; align-self: flex-end; }
-/* Na Povijesti gumb za zatvaranje lebdi, pa mu izbornik ostavi mjesto. */
-.site-menu:has(.floating-menu--close) { padding-top: calc(80px + env(safe-area-inset-top)); }
+.site-menu__close { display: inline-flex; flex-shrink: 0; align-self: flex-end; }
 .site-menu nav { display: flex; flex-direction: column; margin: auto 0; }
 .site-menu nav a {
   overflow: clip; padding: 6px 0;

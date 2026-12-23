@@ -1,5 +1,6 @@
 ---
 import '../../styles/components/intro.css';
+import HistoryInvite from './HistoryInvite.astro';
 import LandmarkWall from './LandmarkWall.astro';
 import { introCopy } from '../../data/intro';
 import { sectionId } from '../../i18n/routes';
@@ -19,6 +20,7 @@ const { lang, landmarks } = Astro.props;
   <p class="container intro__lead" data-word-reveal>
     {introCopy[lang].lead.split(' ').map((word) => <span class="intro__word">{word} </span>)}
   </p>
+  <HistoryInvite lang={lang} />
 </section>
 
 <script src="../../scripts/word-reveal.ts"></script>

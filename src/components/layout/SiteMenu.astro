@@ -9,29 +9,18 @@ interface Props {
   lang: Lang;
   onHome: boolean;
   alternatePath?: string;
-  /** Za stranicu bez zaglavlja: X stoji na mjestu gumba FloatingMenu. */
-  floating?: boolean;
 }
 
-const { lang, onHome, alternatePath, floating = false } = Astro.props;
+const { lang, onHome, alternatePath } = Astro.props;
 const { menu, otherLanguage } = ui[lang];
 ---
 
 <!-- Izbornik preko cijelog zaslona: za mobitele i tablete, a na Povijesti i za računala. -->
 <dialog class="site-menu" data-menu aria-label={menu.open}>
   <img class="site-menu__map" src={outline.src} alt="" width={outline.width} height={outline.height} loading="lazy" />
-  {
-    floating ? (
-      <button type="button" class="floating-menu floating-menu--close" data-menu-close>
-        <span class="menu-lines menu-lines--cross" aria-hidden="true" />
-        <span class="floating-menu__label">{menu.close}</span>
-      </button>
-    ) : (
-      <button type="button" class="menu-button site-menu__close" data-menu-close aria-label={menu.close}>
-        <span class="menu-lines menu-lines--cross" aria-hidden="true" />
-      </button>
-    )
-  }
+  <button type="button" class="menu-button site-menu__close" data-menu-close aria-label={menu.close}>
+    <span class="menu-lines menu-lines--cross" aria-hidden="true"></span>
+  </button>
   <nav aria-label={menu.open}>
     <a href={onHome ? '#top' : homePath(lang)} class="link-plain">
       <span>{menu.home}</span>

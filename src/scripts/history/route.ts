@@ -38,13 +38,13 @@ export const placements: Record<string, Placement> = {
   brizine: { x: 3.9, y: 0.55, z: -2, width: 5.9, yaw: -0.22, narrow: { x: 0.3, y: 2, width: 4 } },
 
   karta1675: { x: 3.3, y: 0.3, z: -0.4, width: 6.8, yaw: -0.24, mark: [0.559, 0.394], narrow: { x: 0, y: 1.6, width: 4.2 } },
-  topana: { x: -3.6, y: -0.7, z: -5, width: 5.4, yaw: 0.16, feather: [0.14, 0.24], narrow: { x: -1, y: 1.1, width: 3.6 } },
-  tvrdava: { x: 4.6, y: 0.6, z: -8.4, width: 4.8, yaw: -0.28, narrow: { x: 1.3, y: 2, width: 3.2 } },
+  topana: { x: -3.5, y: -0.6, z: -4.6, width: 6.6, yaw: 0.14, feather: [0, 0.12], narrow: { x: -1.6, y: 0.55, z: -4.2, width: 3.5 } },
+  tvrdava: { x: 1.2, y: 0.75, z: -8.4, width: 4.2, yaw: -0.14, narrow: { x: -1.5, y: 2.25, width: 2.6 } },
 
   most: { x: 3.3, y: 0.35, z: 0, width: 6.2, yaw: -0.2, narrow: { x: 0, y: 1.75, width: 4 } },
   petrovica: { x: -3.9, y: 0.6, z: -2.6, width: 3.6, yaw: 0.3, narrow: { x: -1.2, y: 2.1, width: 2.6 } },
-  padica: { x: 4.2, y: -0.5, z: -4.2, width: 3.7, yaw: -0.3, narrow: { x: 1.2, y: 0.9, width: 2.6 } },
-  djogica: { x: -4.3, y: -0.3, z: -5.4, width: 4, yaw: 0.3, narrow: { x: -1.2, y: 1.2, width: 2.8 } },
+  padica: { x: -4, y: -0.3, z: -7.4, width: 3.7, yaw: 0.2, narrow: { x: -1.6, y: 1.5, z: -7.4, width: 2.5 } },
+  djogica: { x: 0.9, y: -0.15, z: -6.4, width: 3.7, yaw: -0.16, narrow: { x: 0.35, y: 0.9, z: -5, width: 2.7 } },
 
   sviraci: { x: 0.72, y: 0.35, z: 0, width: 2.42, yaw: -0.08, narrow: { x: -0.93, y: 1.65, width: 1.72 } },
   zene: { x: 3.6, y: 0.3, z: -0.4, width: 2.5, yaw: -0.2, narrow: { x: 0.93, y: 1.6, z: -0.2, width: 1.72 } },
