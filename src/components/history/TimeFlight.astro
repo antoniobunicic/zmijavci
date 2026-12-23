@@ -3,8 +3,9 @@ import { getImage } from 'astro:assets';
 import '../../styles/components/time-flight.css';
 import ResponsiveImage from '../ui/ResponsiveImage.astro';
 import TextLink from '../ui/TextLink.astro';
-import { eras, historyCopy, openingPicture, type Picture } from '../../data/history';
+import { eras, historyCopy, type Picture } from '../../data/history';
 import type { Lang } from '../../i18n/ui';
+import gateScript from '../../scripts/history/gate.js?url';
 
 interface Props {
   lang: Lang;
@@ -24,8 +25,6 @@ async function prepare(picture: Picture) {
   return { ...picture, large: large.src, small: small.src, ratio: (width / height).toFixed(4) };
 }
 
-const opening = await prepare(openingPicture);
-const upright = await getImage({ src: openingPicture.upright.src, format: 'webp', quality: 78 });
 const stops = await Promise.all(eras.map(async (era) => ({ ...era, pictures: await Promise.all(era.pictures.map(prepare)) })));
 ---
 
@@ -37,36 +36,28 @@ const stops = await Promise.all(eras.map(async (era) => ({ ...era, pictures: awa
   data-year-suffix={lang === 'hr' ? '.' : ''}
   aria-label={text('timeline')}
 >
+  <script is:inline src={gateScript}></script>
   <div class="flight__stage">
     <canvas class="flight__canvas" data-flight-canvas aria-hidden="true"></canvas>
-    <slot />
 
     <div class="flight__panels">
-      <div class="flight__panel flight__panel--opening is-active" data-flight-panel data-year="2026">
-        <figure
-          class="flight__picture"
-          data-picture={opening.key}
-          data-stop="0"
-          data-large={opening.large}
-          data-small={opening.large}
-          data-ratio={opening.ratio}
-          data-upright={upright.src}
-          data-share={openingPicture.upright.share}
-          data-video={openingPicture.video}
-        >
-          <ResponsiveImage src={opening.src} alt="" widths={[800, 1600]} sizes="100vw" priority />
-        </figure>
+      <div class="flight__panel flight__panel--opening is-active" data-flight-panel>
         <div class="flight__text">
           <h1 class="flight__title">{text('title')}</h1>
-          <p class="flight__summary">{text('opening')}</p>
-          <p class="flight__hint" aria-hidden="true">{text('hint')}</p>
+          <h2 class="flight__question">{text('nameTitle')}</h2>
+          <p class="flight__answer">{text('nameLead')}</p>
+          <span class="flight__hint" aria-hidden="true">↓</span>
         </div>
+      </div>
+      <div class="flight__interlude" data-flight-interlude>
+        <p>{text('interludeLead')}</p>
+        <p class="flight__cue">{text('interlude')}</p>
       </div>
       {
         stops.map((era, index) => {
           const place = era.landmark ? landmarkLinks.get(era.landmark) : undefined;
           return (
-            <article id={era.id} class:list={['flight__panel', { 'flight__panel--right': index % 2 }]} data-flight-panel data-year={era.year} data-sign={era.sign[lang]}>
+            <article id={era.id} class:list={['flight__panel', { 'flight__panel--right': index % 2 }]} data-flight-panel data-year={era.year} data-sign={era.sign[lang]} data-now={era.isNow}>
               <div class="flight__text">
                 <p class="flight__stamp">{era.stamp[lang]}</p>
                 <h2 class="flight__heading">{era.title[lang]}</h2>
@@ -77,7 +68,7 @@ const stops = await Promise.all(eras.map(async (era) => ({ ...era, pictures: awa
                 {era.pictures.map((picture) => (
                   <figure class="flight__picture" data-picture={picture.key} data-stop={index + 1} data-large={picture.large} data-small={picture.small} data-ratio={picture.ratio}>
                     <ResponsiveImage src={picture.src} alt={picture.alt[lang]} widths={[480, 900, 1400]} sizes="(max-width: 960px) 100vw, 50vw" />
-                    <figcaption>{picture.caption[lang]}</figcaption>
+                    {picture.caption && <figcaption>{picture.caption[lang]}</figcaption>}
                   </figure>
                 ))}
               </div>
@@ -89,14 +80,12 @@ const stops = await Promise.all(eras.map(async (era) => ({ ...era, pictures: awa
 
     <nav class="flight__timeline" aria-label={text('periods')}>
       <p class="flight__counter" data-flight-counter aria-hidden="true"></p>
-      <button type="button" class="flight__arrow" data-flight-previous aria-label={text('previous')}><span aria-hidden="true">←</span></button>
       <div class="flight__track">
         <span class="flight__line" aria-hidden="true"><span data-flight-line></span></span>
         <ol>
           {stops.map((era) => <li><a href={`#${era.id}`} class="link-plain" data-flight-tick>{era.tick[lang]}</a></li>)}
         </ol>
       </div>
-      <button type="button" class="flight__arrow" data-flight-next aria-label={text('next')}><span aria-hidden="true">→</span></button>
     </nav>
   </div>
 </section>

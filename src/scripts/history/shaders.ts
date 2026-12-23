@@ -105,31 +105,32 @@ void main() {
 
 export const threadShader = {
   vertex: `${head}
-in vec4 a_point;
+in vec4 a_point; // x, z, poprečno, uzduž
 uniform mat4 u_viewProjection;
 out vec2 v_line;
 out float v_depth;
 void main() {
-  gl_Position = u_viewProjection * vec4(a_point.xyz, 1.);
-  v_line = vec2(a_point.w, a_point.z);
+  gl_Position = u_viewProjection * vec4(a_point.x, 0., a_point.y, 1.);
+  v_line = a_point.zw;
   v_depth = gl_Position.w;
 }`,
   fragment: `${head}
-uniform float u_time, u_spacing;
+uniform float u_time, u_spacing, u_reach, u_drawn;
 in vec2 v_line;
 in float v_depth;
 out vec4 colour;
 float mark(float distance, float half_) { float w = fwidth(distance); return 1. - smoothstep(half_, half_ + w * 1.4, abs(distance)); }
 void main() {
-  float along = -v_line.y;
+  float along = v_line.y;
   float across = abs(v_line.x);
   float core = mark(v_line.x, .035);
   float step_ = abs(fract(along + .5) - .5);
   float station = abs(fract(along / u_spacing + .5) - .5) * u_spacing;
   float ticks = mark(step_, .012) * step(across, .34) * .55 + mark(station, .03) * .95;
-  float pulse = exp(-pow(fract(along / u_spacing * .5 - u_time * .12) * 9., 2.));
-  float light = clamp(core * (.75 + pulse) + ticks, 0., 1.6);
-  float fade = exp(-pow(v_depth / 26., 2.)) * smoothstep(.5, 2.5, v_depth);
+  float wave = fract(along / u_spacing * .5 - u_time * .12);
+  float pulse = exp(-pow(wave * 9., 2.)) + exp(-pow((1. - wave) * 30., 2.)) + exp(-max(u_drawn - along, 0.) * .35); // vrh crte koja se povlači svijetli
+  float light = clamp(core * (.75 + pulse) + ticks, 0., 1.6) * step(along, u_drawn);
+  float fade = exp(-pow(v_depth / u_reach, 2.)) * smoothstep(.5, 2.5, v_depth);
   vec3 gold = mix(vec3(.91, .71, .35), vec3(1., .93, .74), pulse * core);
   float a = min(light, 1.) * fade;
   colour = vec4(gold * a, a);
@@ -141,7 +142,7 @@ export const dustShader = {
 in vec4 a_seed;
 uniform mat4 u_viewProjection;
 uniform vec3 u_camera;
-uniform float u_time, u_scale;
+uniform float u_time, u_scale, u_amount;
 out float v_light;
 void main() {
   vec3 box = vec3(16., 9., 26.);
@@ -153,7 +154,7 @@ void main() {
   gl_Position = u_viewProjection * vec4(p, 1.);
   float depth = gl_Position.w;
   gl_PointSize = clamp(u_scale * (.012 + .02 * a_seed.w * a_seed.w) / depth, 1., 26.);
-  v_light = smoothstep(.4, 2., depth) * smoothstep(26., 12., depth) * (.25 + .5 * a_seed.w);
+  v_light = smoothstep(.4, 2., depth) * smoothstep(26., 12., depth) * (.25 + .5 * a_seed.w) * u_amount;
 }`,
   fragment: `${head}
 in float v_light;

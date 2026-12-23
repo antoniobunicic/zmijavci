@@ -12,12 +12,16 @@
 .site-menu[open] { display: flex; flex-direction: column; animation: menu-in .5s var(--ease-out); }
 .site-menu::backdrop { background: var(--night); }
 html:has(.site-menu[open]) { overflow: hidden; }
-.site-menu__map { position: absolute; right: -22%; bottom: -6%; height: 82%; width: auto; max-width: none; opacity: .13; pointer-events: none; }
+.site-menu__map { position: absolute; right: -22%; bottom: 0; height: 80%; width: auto; max-width: none; opacity: .13; pointer-events: none; }
 .site-menu__close { display: inline-flex; align-self: flex-end; }
+.site-menu__brand { align-self: flex-end; }
+/* Samo golubica; naziv vodiča ostaje čitačima zaslona. */
+.site-menu__brand .brand { position: relative; justify-content: flex-end; min-width: 44px; }
+.site-menu__brand .brand__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .site-menu nav { display: flex; flex-direction: column; margin: auto 0; }
 .site-menu nav a {
   overflow: clip; padding: 6px 0;
-  font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(38px, 11.5vw, 76px); line-height: 1.14; letter-spacing: -0.04em;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: min(clamp(38px, 11.5vw, 76px), 8.6svh); line-height: 1.14; letter-spacing: -0.04em;
 }
 .site-menu nav span { display: block; animation: menu-rise .8s var(--ease-out) both; }
 .site-menu nav a:nth-child(2) span { animation-delay: .05s; }

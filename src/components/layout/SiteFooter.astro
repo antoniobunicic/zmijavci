@@ -43,9 +43,10 @@ const { footer } = ui[lang];
         href={onHome ? '#' : homePath(lang)}
         label={onHome ? footer.backToTop : footer.backHome}
       />
-      <span>{footer.copyright}</span>
+      <span>© <span data-current-year>{new Date().getFullYear()}</span> {footer.copyright}</span>
     </div>
   </div>
 </footer>
 
 <script src="../../scripts/footer-wordmark.ts"></script>
+<script src="../../scripts/current-year.ts"></script>

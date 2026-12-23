@@ -1,0 +1,31 @@
+.floating-menu {
+  position: fixed; z-index: 20; top: 20px; left: calc(var(--gutter) - 20px);
+  display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 22px 0 20px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--white); cursor: pointer; transition: background-color .3s;
+}
+.floating-menu.is-on-light { background: rgba(14, 20, 32, .9); }
+.floating-menu:focus-visible { outline: 2px solid var(--white); outline-offset: -2px; background: rgba(14, 20, 32, .9); }
+.floating-menu__lines { position: relative; width: 26px; height: 9px; }
+.floating-menu__lines::before, .floating-menu__lines::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px; background: currentColor; transition: translate .35s var(--ease-out);
+}
+.floating-menu__lines::before { top: 0; }
+.floating-menu__lines::after { bottom: 0; }
+/* Pod pokazivačem se ime stranice okrene u „Izbornik”. */
+.floating-menu__label {
+  display: grid; height: 1.3em; overflow: visible clip; text-align: left;
+  font-family: var(--font-display); font-size: 21px; font-weight: 500; line-height: 1.3; letter-spacing: -.01em;
+}
+.floating-menu__label span { transition: translate .5s var(--ease-out); }
+@media (hover: hover) {
+  .floating-menu:not(.floating-menu--close):hover .floating-menu__label span { translate: 0 -100%; }
+  .floating-menu:not(.floating-menu--close):hover .floating-menu__lines::before { translate: 0 -2px; }
+  .floating-menu:not(.floating-menu--close):hover .floating-menu__lines::after { translate: 0 2px; }
+}
+.floating-menu:focus-visible .floating-menu__label span { translate: 0 -100%; }
+
+/* U otvorenom izborniku iste se dvije crte prekriže u X. */
+.floating-menu--close .floating-menu__lines::before { translate: 0 3.5px; rotate: 45deg; animation: menu-cross .5s var(--ease-out) .1s backwards; }
+.floating-menu--close .floating-menu__lines::after { translate: 0 -3.5px; rotate: -45deg; animation: menu-cross .5s var(--ease-out) .1s backwards; }
+@keyframes menu-cross { from { translate: 0 0; rotate: 0deg; } }
+@media (hover: hover) { .floating-menu--close:hover { opacity: .7; } }

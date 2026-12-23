@@ -1,8 +1,10 @@
-import { clamp, mix, type Vec3 } from './math';
+import { clamp, mix, smoothstep, type Vec3 } from './math';
 
 /** Razmak između dvaju razdoblja i udaljenost s koje se razdoblje gleda. */
 export const SPACING = 17;
 export const VIEW_DISTANCE = 7.5;
+/** Visina s koje se na početku gleda ravno dolje na crtu. */
+export const START_HEIGHT = 15;
 
 /** Mjesto slike u prostoru, u odnosu na svoje razdoblje. */
 interface Placement {
@@ -24,8 +26,6 @@ interface Placement {
 
 // prettier-ignore
 export const placements: Record<string, Placement> = {
-  selo: { x: 0, y: 0, z: 1.2, width: 10.4, narrow: { y: 1.2, width: 11 } },
-
   liskovac: { x: 2.9, y: -1.0, z: 0.2, width: 6.6, yaw: -0.1, feather: [0.16, 0.3], narrow: { x: 0, y: 1.0, width: 4.8 } },
 
   dijana: { x: 2.7, y: 0.05, z: 0.6, width: 3.1, yaw: -0.2, narrow: { x: 0, y: 1.65, width: 2.1 } },
@@ -54,15 +54,22 @@ export const placements: Record<string, Placement> = {
 
   karta1909: { x: 3.9, y: -0.45, z: -0.8, width: 7.2, yaw: -0.12, pitch: -0.72, mark: [0.445, 0.654], narrow: { x: 0, y: 1.2, width: 5.2 } },
 
+  mercedes: { x: 2.4, y: -0.42, z: 1, width: 4.3, yaw: -0.05, narrow: { x: 0.3, y: 1.25, z: 0.6, width: 3.35 } },
+  vlak: { x: 3.7, y: 1.05, z: -3.4, width: 6.2, yaw: -0.2, narrow: { x: 0.2, y: 2.6, z: -1.6, width: 3.9 } },
+
   kriz: { x: 3.3, y: 0.35, z: 0, width: 6.4, yaw: -0.2, narrow: { x: 0, y: 1.75, width: 4 } },
   stareKuce: { x: -4, y: 0.4, z: -5, width: 4.8, yaw: 0.3, narrow: { x: -1.2, y: 2, width: 3.2 } },
-  staraKuca: { x: 4.2, y: 0, z: -8.2, width: 4.8, yaw: -0.3, narrow: { x: 1.2, y: 1.4, width: 3.2 } },
+  staraKuca: { x: 5.6, y: 0, z: -8.2, width: 4.8, yaw: -0.3, narrow: { x: 1.2, y: 1.4, width: 3.2 } },
 
   advent: { x: 3.1, y: 0.35, z: 0, width: 6, yaw: -0.18, narrow: { x: 0, y: 1.8, width: 3.9 } },
 };
 
 /** Vremenska crta vijuga kao rub polja uz koji je selo nastalo. */
 export const pathX = (z: number) => 1.5 * Math.sin(z * 0.15) + 0.6 * Math.sin(z * 0.071 + 1.3);
+
+/** Stranica počinje na pola spuštanja, s crtom koja vijuga do obzora; prvi scroll samo dovrši spuštanje. */
+const OPENING = 0.43;
+export const approach = (position: number) => (position < 1 ? mix(OPENING, 1, position) : position);
 
 /** Uz svako razdoblje let uspori, a između njih ubrza. */
 export function easeStops(position: number) {
@@ -71,15 +78,21 @@ export function easeStops(position: number) {
   return index + part - 0.135 * Math.sin(part * Math.PI * 2);
 }
 
+/** Spuštanje na crtu, od pogleda odozgo (0) do leta (1). */
+export const descentAt = (position: number) => ({
+  sink: smoothstep(0, 0.88, position),
+  gaze: smoothstep(0, 0.74, position),
+});
+
 export const stationZ = (stop: number) => -stop * SPACING;
-export const cameraZ = (position: number) => VIEW_DISTANCE - position * SPACING;
+export const cameraZ = (position: number) => VIEW_DISTANCE - (position < 1 ? smoothstep(0.16, 1, position) : position) * SPACING;
 
 type Colour = Vec3;
 const hex = (value: string): Colour => [0, 2, 4].map((i) => (parseInt(value.slice(i, i + 2), 16) / 255) ** 2.2) as Colour;
 
 /** Boje neba po razdobljima: gore, dolje i sjaj na obzoru. */
 const skies: [Colour, Colour, Colour][] = [
-  ['24384f', '0e1420', '7d93aa'], // početak, današnje selo
+  ['362624', '14131a', '8a5b37'], // početak: tek sviće
   ['4d3428', '1a1210', 'c98450'], // brončano doba, zora
   ['5c2f23', '1c0f0e', 'd08055'], // rimska opeka
   ['47482b', '14150d', 'b3a35c'], // bazilika u jesen
@@ -89,6 +102,7 @@ const skies: [Colour, Colour, Colour][] = [
   ['4a4034', '17130f', 'c4ae88'], // papir bakropisa
   ['2a4f7c', '0d1829', '93bde4'], // nebo nad crkvom
   ['544b34', '19160e', 'cfbd8c'], // vojna karta
+  ['3a4045', '121518', 'b9a98f'], // sivilo kolodvora
   ['4b3450', '160f1b', 'c98f88'], // sumrak
   ['141f3f', '070b17', '4f66b0'], // adventska noć
 ].map((colours) => colours.map(hex) as [Colour, Colour, Colour]);

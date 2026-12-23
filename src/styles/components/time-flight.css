@@ -4,13 +4,7 @@
 
 /* Obična stranica: tekst i slike jedno pod drugim. */
 .flight__panel { position: relative; padding: clamp(64px, 9vw, 130px) var(--gutter); }
-.flight__panel--opening { display: grid; align-items: end; min-height: 100svh; }
-.flight__panel--opening .flight__picture, .flight__panel--opening .flight__picture img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; }
-.flight__panel--opening::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(0deg, rgba(10, 14, 22, .82), rgba(10, 14, 22, .3) 55%, rgba(10, 14, 22, .45));
-}
-.flight__panel--opening .flight__text { position: relative; z-index: 1; }
+.flight__panel--opening { display: grid; align-items: end; min-height: 70svh; }
 .flight__pictures { columns: 2; column-gap: 24px; margin-top: 48px; }
 .flight__pictures .flight__picture { margin: 0 0 24px; break-inside: avoid; }
 .flight__pictures img { display: block; width: 100%; height: auto; }
@@ -25,27 +19,55 @@
   margin-top: 10px; font-family: var(--font-display); font-weight: var(--display-weight);
   font-size: clamp(36px, 4.3vw, 72px); line-height: .98; letter-spacing: -.035em; text-wrap: balance;
 }
+.flight__question {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  font-size: clamp(44px, 6.4vw, 118px); line-height: .92; letter-spacing: -.04em; text-wrap: balance;
+}
+.flight__answer { max-width: 46ch; margin: 24px 0 0; font-size: clamp(17px, 1.35vw, 22px); line-height: 1.55; text-wrap: pretty; }
+.flight__interlude { padding: 0 var(--gutter); }
+.flight__interlude p { margin: 0; font-size: clamp(18px, 1.7vw, 28px); line-height: 1.4; color: var(--gold); text-wrap: balance; }
+.flight__interlude .flight__cue {
+  margin-top: 14px; font-family: var(--font-display); font-weight: var(--display-weight); color: inherit;
+  font-size: clamp(38px, 5.4vw, 98px); line-height: .98; letter-spacing: -.035em;
+}
+.flight:not(.is-flying) .flight__question { margin-top: 48px; }
 .flight__summary { margin: 20px 0 14px; max-width: 42ch; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.6; text-wrap: pretty; }
 
 /* Let: pozornica stoji, a scroll vodi kameru. */
 .is-flying .flight__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .is-flying .flight__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .6s ease; }
-.is-flying.is-ready .flight__canvas { opacity: 1; }
+.is-flying.is-started .flight__canvas { opacity: 1; }
 .is-flying .flight__panels { position: absolute; inset: 0; pointer-events: none; }
 .is-flying .flight__panel { position: absolute; inset: 0; display: block; min-height: 0; padding: 0; }
-.is-flying .flight__panel::after, .is-flying .flight__panel--opening::after {
+.is-flying .flight__panel::after {
   content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .5s ease;
   background: linear-gradient(90deg, rgba(8, 11, 17, .72), rgba(8, 11, 17, .5) 30%, rgba(8, 11, 17, 0) 56%);
 }
 .is-flying .flight__panel--right::after { background: linear-gradient(270deg, rgba(8, 11, 17, .72), rgba(8, 11, 17, .5) 30%, rgba(8, 11, 17, 0) 56%); }
-.is-flying .flight__panel--opening::after { background: linear-gradient(0deg, rgba(8, 11, 17, .8), rgba(8, 11, 17, .12) 62%, rgba(8, 11, 17, .4)); }
-.is-flying .flight__panel.is-active::after { opacity: 1; }
+.is-flying .flight__panel.is-active:not(.flight__panel--opening)::after { opacity: 1; }
 .is-flying .flight__text {
   position: absolute; z-index: 2; left: var(--gutter); top: 50%; width: min(520px, 37vw); translate: 0 -50%;
   visibility: hidden; opacity: 0; transition: opacity .3s ease, visibility 0s .3s;
 }
 .is-flying .flight__panel--right .flight__text { left: auto; right: var(--gutter); }
-.is-flying .flight__panel--opening .flight__text { position: absolute; top: auto; bottom: clamp(116px, 16vh, 160px); width: auto; right: var(--gutter); translate: none; }
+/* Početak: pitanje gore lijevo, odgovor dolje desno, a između njih vijuga crta. */
+.is-flying .flight__panel--opening .flight__text { inset: 0; width: auto; max-width: none; translate: none; }
+.is-flying .flight__question { margin: 0; position: absolute; left: var(--gutter); top: clamp(110px, 17vh, 200px); max-width: 6.2em; }
+.is-flying .flight__answer { position: absolute; right: var(--gutter); bottom: clamp(72px, 12vh, 130px); width: min(500px, 38vw); margin: 0; }
+.is-flying .flight__hint { position: absolute; left: 50%; bottom: clamp(24px, 4vh, 40px); }
+.is-flying .flight__panel--opening .flight__text > * { transition: translate 1.1s var(--ease-out), opacity .9s ease; }
+.is-flying.is-started .flight__question { transition-delay: .25s; }
+.is-flying.is-started .flight__answer { transition-delay: .9s; }
+.is-flying.is-started .flight__hint { transition-delay: 1.8s; }
+.is-flying:not(.is-started) .flight__panel--opening .flight__text > * { opacity: 0; translate: 0 22px; transition: none; }
+/* Između imena i brončanog doba, dok se kamera spušta. */
+.is-flying .flight__interlude {
+  position: absolute; z-index: 2; inset: 26% 0 auto; text-align: center;
+  visibility: hidden; opacity: 0; translate: 0 24px; transition: opacity .35s ease, translate .35s ease, visibility 0s .35s;
+}
+.is-flying .flight__interlude.is-shown { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .7s ease, translate 1.1s var(--ease-out); }
+/* Naslov stranice u letu ostaje samo čitačima zaslona i običnoj stranici. */
+.is-flying .flight__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .is-flying .is-active .flight__text { visibility: visible; opacity: 1; transition: opacity .6s ease; }
 .is-flying .is-active .flight__text a { pointer-events: auto; }
 .is-flying .flight__text > * { translate: 0 22px; transition: translate .3s; }
@@ -53,38 +75,39 @@
 .is-flying .is-active .flight__text > :nth-child(2) { transition-delay: .06s; }
 .is-flying .is-active .flight__text > :nth-child(3) { transition-delay: .12s; }
 .is-flying .is-active .flight__text > :nth-child(4) { transition-delay: .18s; }
-.is-flying .flight__hint { display: block; margin: 26px 0 0; font-weight: 600; }
-.is-flying .flight__hint::after { content: "↓"; display: inline-block; margin-left: 12px; animation: flight-hint 2.2s var(--ease-out) infinite; }
+.is-flying .flight__hint { display: block; font-size: 28px; line-height: 1; animation: flight-hint 2.2s var(--ease-out) infinite; }
 @keyframes flight-hint { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
 
-/* Podloga pod vremenskom crtom i navigacijom. */
+/* Podloga pod vremenskom crtom i, samo u kutu, pod gumbom izbornika. */
 .is-flying .flight__stage::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(0deg, rgba(8, 11, 17, .74), rgba(8, 11, 17, 0) 21%), linear-gradient(180deg, rgba(8, 11, 17, .42), rgba(8, 11, 17, 0) 15%);
+  content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity .4s ease;
+  background: linear-gradient(0deg, rgba(8, 11, 17, .74), rgba(8, 11, 17, 0) 21%), radial-gradient(ellipse 340px 190px at 70px 36px, rgba(8, 11, 17, .66), rgba(8, 11, 17, 0));
 }
+.is-above .flight__stage::after, .is-flying:not(.is-started) .flight__stage::after { opacity: 0; }
 .is-flying .flight__panels { z-index: 1; }
 
 /* Slike crta WebGL; ovdje ostaju samo potpisi koji ih prate. */
 .is-flying .flight__pictures { position: static; margin: 0; columns: auto; }
 .is-flying .flight__pictures .flight__picture { position: absolute; top: 0; left: 0; margin: 0; }
 .is-flying .flight__pictures .flight__picture > :not(figcaption) { display: none; }
-.is-flying.is-ready .flight__panel--opening .flight__picture { visibility: hidden; transition: visibility 0s .6s; }
 .is-flying .flight__picture figcaption {
   position: absolute; top: 0; left: 0; z-index: 1; width: max-content; max-width: 320px; margin: 0;
   visibility: hidden; opacity: 0; color: var(--on-dark); text-shadow: 0 0 12px rgba(8, 11, 17, .8), 0 0 3px rgba(8, 11, 17, .6);
 }
 
 .is-flying .flight__timeline {
-  position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 2.6vh, 28px);
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px;
+  display: block; position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 2.6vh, 28px);
 }
+/* Oznake dobiju svoja mjesta tek iz skripte. */
+.is-flying:not(.is-started) .flight__timeline { visibility: hidden; }
 .flight__counter {
   position: absolute; bottom: 100%; left: 50%; translate: -50% -2px; margin: 0; min-height: 1.3em;
   font-family: var(--font-display); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap;
   text-shadow: 0 0 14px rgba(8, 11, 17, .7);
 }
 /* Mjesta oznaka računa skripta prema godinama; rubovi ostavljaju mjesta za prvu i zadnju oznaku. */
-.flight__track { --start: 52px; --end: 26px; position: relative; min-width: 0; }
+.flight__track { --start: 52px; --end: 26px; position: relative; transition: opacity .4s ease, visibility 0s; }
+.is-flying:not(.is-started) .flight__track, .is-above .flight__track { visibility: hidden; opacity: 0; transition: opacity .4s ease, visibility 0s .4s; }
 .flight__track ol { position: relative; height: 52px; margin: 0 var(--end) 0 var(--start); padding: 0; list-style: none; }
 .flight__track li { position: absolute; top: 0; left: 0; translate: -50% 0; }
 .flight__line { position: absolute; top: 12px; left: var(--start); right: var(--end); height: 1px; background: rgba(243, 241, 236, .34); }
@@ -100,12 +123,6 @@
 .flight__track li a:hover { opacity: 1; color: var(--white); }
 .flight__track li a[aria-current] { color: var(--white); }
 .flight__track li a[aria-current]::after { background: var(--gold); scale: 1.8; }
-.flight__arrow {
-  display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid rgba(243, 241, 236, .5); border-radius: 50%;
-  background: transparent; color: inherit; font-size: 18px; cursor: pointer; transition: background-color .2s, color .2s, opacity .2s;
-}
-.flight__arrow:hover:not(:disabled) { background: var(--white); color: var(--ink); }
-.flight__arrow:disabled { opacity: .3; cursor: default; }
 
 @media (max-width: 1240px) { .flight__track li a { font-size: 13px; } }
 @media (max-width: 960px) { .flight__pictures { columns: 1; } }
@@ -117,18 +134,24 @@
   .is-flying .flight__text, .is-flying .flight__panel--right .flight__text {
     top: auto; left: var(--gutter); right: var(--gutter); bottom: 92px; width: auto; max-width: 620px; translate: none;
   }
-  .is-flying .flight__panel--opening .flight__text { bottom: 96px; }
+  .is-flying .flight__panel--opening .flight__text { inset: 0; max-width: none; }
+  .is-flying .flight__question { top: clamp(84px, 12vh, 150px); max-width: 4.8em; }
+  .is-flying .flight__panel--opening::after { opacity: 1; background: linear-gradient(0deg, rgba(20, 19, 26, 1) 12%, rgba(20, 19, 26, .9) 34%, rgba(20, 19, 26, 0) 56%); }
+  .is-flying .flight__panel--opening:not(.is-active)::after { opacity: 0; }
+  .is-flying .flight__answer { left: var(--gutter); width: auto; max-width: 560px; bottom: clamp(70px, 10vh, 120px); }
   .flight__heading { font-size: clamp(32px, 8.6vw, 54px); }
   .is-flying .flight__summary { margin: 12px 0 6px; line-height: 1.5; }
 }
 @media (max-width: 960px), (max-aspect-ratio: 5/4) {
   /* Na uskom zaslonu ostaju samo godina i crta napretka; razdoblja se mijenjaju scrollom. */
-  .is-flying .flight__timeline { grid-template-columns: 1fr auto auto; gap: 10px; }
   .flight__counter { position: absolute; bottom: auto; top: 8px; left: 0; translate: none; font-size: 20px; }
-  .flight__track { order: -1; height: 52px; }
+  .flight__track { height: 52px; }
   .flight__track ol { display: none; }
-  .flight__line { top: auto; bottom: 8px; left: 0; right: 12px; }
-  .flight__arrow { width: 48px; height: 48px; }
+  .flight__line { top: auto; bottom: 8px; left: 0; right: 0; }
+}
+@media (max-aspect-ratio: 5/4) and (max-height: 700px) {
+  /* Na niskom zaslonu između slike i teksta nema mjesta za potpis. */
+  .is-flying .flight__picture figcaption { display: none; }
 }
 @media (max-width: 960px) { .is-flying .flight__picture figcaption { max-width: 230px; font-size: 13px; } }
 /* Mobitel položen vodoravno: tekst ostaje pokraj slike, samo je sve sitnije. */
@@ -138,6 +161,8 @@
   .flight__stamp { font-size: 16px; }
   .flight__heading { margin-top: 4px; font-size: clamp(24px, 8vh, 36px); }
   .is-flying .flight__summary { margin: 8px 0 4px; font-size: 14px; line-height: 1.45; }
-  .is-flying .flight__panel--opening .flight__text { bottom: 72px; }
-  .is-flying .flight__hint { margin-top: 10px; }
+  .is-flying .flight__panel--opening .flight__text { top: 0; width: auto; }
+  .is-flying .flight__question { top: 76px; font-size: clamp(36px, 13vh, 56px); }
+  .is-flying .flight__answer { bottom: 50px; width: 46vw; font-size: 15px; line-height: 1.45; }
+  .is-flying .flight__hint { bottom: 12px; font-size: 22px; }
 }

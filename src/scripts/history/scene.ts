@@ -1,18 +1,18 @@
-import { clamp, multiply, perspective, smoothstep, viewMatrix, type Vec3 } from './math';
-import { cameraZ, pathX, placements, SPACING, skyAt, stationZ, VIEW_DISTANCE } from './route';
+import { clamp, mix, multiply, perspective, smoothstep, viewMatrix, type Vec3 } from './math';
+import { approach, cameraZ, descentAt, pathX, placements, SPACING, skyAt, START_HEIGHT, stationZ, VIEW_DISTANCE } from './route';
 import { dustShader, pictureShader, skyShader, threadShader } from './shaders';
 
 const DUST = 420;
 const MAX_LOADING = 3;
 const FADE_IN = 0.8; // sekunde
+const DRAW_TIME = 2.6; // sekunde; na početku se crta povuče od gledatelja do obzora
+const DRAW_LENGTH = 85;
 
 export interface PictureSource {
   key: string;
   stop: number;
   url: string;
   ratio: number;
-  /** Koliki dio širine cijele slike prikazuje ovaj izrez. */
-  share: number;
 }
 
 interface Picture {
@@ -28,8 +28,6 @@ interface Picture {
   isInk: boolean;
   url?: string;
   bitmap?: ImageBitmap;
-  video?: HTMLVideoElement;
-  hasNewFrame?: boolean;
   texture?: WebGLTexture;
   texels: [number, number];
   state: 'waiting' | 'loading' | 'loaded' | 'ready' | 'failed';
@@ -68,13 +66,14 @@ function createProgram(gl: WebGL2RenderingContext, source: { vertex: string; fra
 function createMesh(gl: WebGL2RenderingContext, program: WebGLProgram, attribute: string, data: number[], size: number) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
   const location = gl.getAttribLocation(program, attribute);
   gl.enableVertexAttribArray(location);
   gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
-  return { vao, count: data.length / size };
+  return { vao, buffer, count: data.length / size };
 }
 
 /** Godina kao golema natpisna slika koja stoji iza glavnog prizora. */
@@ -107,16 +106,14 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   // Slika je podijeljena na okomite trake da se može blago saviti.
   const strips = Array.from({ length: 17 }, (_, i) => [i / 16, 0, i / 16, 1]).flat();
   const plane = createMesh(gl, picturePass.program, 'a_uv', strips, 2);
-  const thread = createMesh(
-    gl,
-    threadPass.program,
-    'a_point',
-    Array.from({ length: Math.ceil((years.length + 2) * SPACING * 2) }, (_, i) => {
-      const z = VIEW_DISTANCE + 4 - i / 2;
-      return [pathX(z) - 0.7, 0, z, -0.7, pathX(z) + 0.7, 0, z, 0.7];
-    }).flat(),
-    4,
-  );
+  // Nit vremena: traka po putu, dovoljno široka i za podjelu i za oznake razdoblja.
+  const path = Array.from({ length: Math.ceil((years.length + 3) * SPACING * 3) }, (_, i) => VIEW_DISTANCE + 4 - i / 3);
+  const ribbon = path.flatMap((z) => {
+    const slope = (pathX(z - 0.33) - pathX(z + 0.33)) / 0.66;
+    const across = [0.7 / Math.hypot(1, slope), (0.7 * slope) / Math.hypot(1, slope)];
+    return [pathX(z) - across[0], z - across[1], -0.7, -z, pathX(z) + across[0], z + across[1], 0.7, -z];
+  });
+  const thread = createMesh(gl, threadPass.program, 'a_point', ribbon, 4);
   const dust = createMesh(gl, dustPass.program, 'a_seed', Array.from({ length: DUST * 4 }, () => Math.random()), 4);
 
   const anisotropic = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -127,6 +124,7 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   let matrix: Float32Array = new Float32Array(16);
   let lastPosition = 0;
   let speed = 0;
+  let introTime = 0;
 
   const pictures: Picture[] = sources.map(({ key, stop, url }) => ({
     key, stop, url, position: [0, 0, 0], size: [1, 1], turn: [0, 0], isInk: false, texels: [1, 1], state: 'waiting', shown: 0,
@@ -149,6 +147,9 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
 
   const tanHalf = () => (isNarrow ? 0.56 : 0.42);
 
+  /** Nit vremena leži ispod kamere, a slike stoje iznad nje. */
+  const threadLevel = () => (isNarrow ? -1.1 : -2.05);
+
   function place() {
     for (const picture of pictures) {
       const base = placements[picture.key];
@@ -156,14 +157,8 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
       const side = sideOf(picture.stop);
       const z = stationZ(picture.stop) + spot.z;
       picture.position = [pathX(stationZ(picture.stop) + VIEW_DISTANCE) + spot.x * side, spot.y, z];
-      const { ratio: shape, share } = formats.get(picture.key)!;
-      picture.size = [spot.width * share, spot.width / shape];
-      if (picture.stop === 0) {
-        // Početni kadar mora prekriti cijeli zaslon, i najširi, uz zalihu jer kamera gleda malo ustranu.
-        const needed = 2 * tanHalf() * (VIEW_DISTANCE - spot.z) * (canvas.clientWidth / canvas.clientHeight) + 1.6;
-        const scale = Math.max(1, needed / picture.size[0]);
-        picture.size = [picture.size[0] * scale, picture.size[1] * scale];
-      }
+      const { ratio: shape } = formats.get(picture.key)!;
+      picture.size = [spot.width, spot.width / shape];
       picture.turn = [(spot.yaw ?? 0) * side * (isNarrow ? 0.4 : 1), spot.pitch ?? 0];
       picture.mark = spot.mark;
       picture.feather = spot.feather;
@@ -217,16 +212,6 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     picture.state = 'ready';
   }
 
-  function uploadFrame(picture: Picture) {
-    const video = picture.video!;
-    picture.hasNewFrame = false;
-    picture.texels = [video.videoWidth, video.videoHeight];
-    gl.bindTexture(gl.TEXTURE_2D, picture.texture!);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  }
-
   /** Učitavaju se samo slike oko mjesta na kojem je kamera, najbliže prve; jedna po sličici zaslona. */
   function stream(position: number) {
     const near = (picture: Picture) => Math.abs(picture.stop + 0.4 - position);
@@ -244,16 +229,21 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     lastPosition = position;
 
     const aspect = canvas.width / canvas.height;
-    const z = cameraZ(position);
+    const near = approach(position);
+    const z = cameraZ(near);
     const heading = (pathX(z - 5) - pathX(z)) / 5;
-    const camera: Vec3 = [pathX(z) + look[0] * 0.35, 0.1 - look[1] * 0.18, z];
-    const yaw = heading * 0.35 + look[0] * 0.02;
+    const { sink, gaze } = descentAt(near);
+    const camera: Vec3 = [pathX(z) + look[0] * 0.35, mix(START_HEIGHT, 0.1, sink) - look[1] * 0.18, z];
+    // Na uspravnom zaslonu kamera na početku gleda malo ulijevo, da crta prođe desno od pitanja.
+    const aside = isNarrow ? 0.1 * smoothstep(0.7, 0, position) : 0;
+    const yaw = (heading * 0.35 + look[0] * 0.02) * gaze - aside;
+    const pitch = (1 - gaze) * (Math.PI / 2) + look[1] * 0.01;
     const roll = clamp(heading * speed * 0.05, -0.05, 0.05);
     const lens = tanHalf();
-    matrix = multiply(perspective(lens, aspect, 0.1, 90), viewMatrix(camera, yaw, look[1] * 0.01, roll));
+    matrix = multiply(perspective(lens, aspect, 0.1, 90), viewMatrix(camera, yaw, pitch, roll * gaze));
 
     const colours = skyAt(position);
-    const horizon: [number, number] = [0.5 + (heading * 0.65) / (2 * lens * aspect), isNarrow ? 0.62 : 0.52];
+    const horizon: [number, number] = [0.5 + (heading * 0.65) / (2 * lens * aspect), (isNarrow ? 0.62 : 0.52) + Math.min(4, Math.tan(Math.min(pitch, 1.5)) / (2 * lens))];
     const setSky = (uniforms: Record<string, WebGLUniformLocation>) => {
       gl.uniform3fv(uniforms.u_top, colours[0]);
       gl.uniform3fv(uniforms.u_bottom, colours[1]);
@@ -272,14 +262,19 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // Nit vremena leži ispod kamere, a slike stoje iznad nje.
+    // Tko odmah krene scrollati ne čeka crtu: ona ga prestigne.
+    introTime += position > 0.05 ? step * 5 : step;
+    const drawn = clamp(introTime / DRAW_TIME);
     gl.useProgram(threadPass.program);
-    const below = isNarrow ? -1.1 : -2.05;
+    const below = threadLevel();
     const lowered = matrix.slice();
     for (let row = 0; row < 4; row++) lowered[12 + row] += matrix[4 + row] * below;
     gl.uniformMatrix4fv(threadPass.uniforms.u_viewProjection, false, lowered);
     gl.uniform1f(threadPass.uniforms.u_time, seconds);
     gl.uniform1f(threadPass.uniforms.u_spacing, SPACING);
+    gl.uniform1f(threadPass.uniforms.u_reach, mix(80, 26, sink));
+    const reach = drawn < 1 && position < 1 ? -z + 5 + DRAW_LENGTH * drawn ** 2.2 : 1e4;
+    gl.uniform1f(threadPass.uniforms.u_drawn, reach);
     gl.bindVertexArray(thread.vao);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, thread.count);
 
@@ -290,17 +285,17 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     gl.uniform1i(uniforms.u_picture, 0);
     gl.uniform1f(uniforms.u_focus, VIEW_DISTANCE);
     gl.bindVertexArray(plane.vao);
+    const arrival = smoothstep(0.84, 0.97, near);
     const visible = everything
       .filter((picture) => picture.state === 'ready' && z - picture.position[2] > 0.3 && z - picture.position[2] < 46)
       .sort((a, b) => a.position[2] - b.position[2]);
     for (const picture of visible) {
       picture.shown = Math.min(1, picture.shown + step / FADE_IN);
       const depth = z - picture.position[2];
-      const near = picture.isInk ? smoothstep(2.5, 7, depth) : smoothstep(0.6, isNarrow ? 4.2 : 2.6, depth);
+      const close = picture.isInk ? smoothstep(2.5, 7, depth) : smoothstep(0.6, isNarrow ? 4.2 : 2.6, depth);
       const far = picture.isBehindText ? smoothstep(isNarrow ? 14 : 10, isNarrow ? 9 : 7, depth) : smoothstep(46, 34, depth);
-      const alpha = near * far * picture.shown;
+      const alpha = close * far * picture.shown * arrival;
       if (alpha < 0.004) continue;
-      if (picture.hasNewFrame) uploadFrame(picture);
       gl.bindTexture(gl.TEXTURE_2D, picture.texture!);
       gl.uniform3fv(uniforms.u_position, picture.position);
       gl.uniform2fv(uniforms.u_size, picture.size);
@@ -315,7 +310,10 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, plane.count);
     }
 
+    const dustAmount = smoothstep(0.2, 0.6, near);
+    if (!dustAmount) return gl.bindVertexArray(null);
     gl.useProgram(dustPass.program);
+    gl.uniform1f(dustPass.uniforms.u_amount, dustAmount);
     gl.uniformMatrix4fv(dustPass.uniforms.u_viewProjection, false, matrix);
     gl.uniform3fv(dustPass.uniforms.u_camera, camera);
     gl.uniform1f(dustPass.uniforms.u_time, seconds);
@@ -326,18 +324,6 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   }
 
   const shownPictures = new Map(pictures.map((picture) => [picture.key, picture]));
-
-  /** Snimka preuzme mjesto slike čim stigne njezina prva sličica. */
-  function attachVideo(key: string, video: HTMLVideoElement) {
-    const picture = shownPictures.get(key);
-    if (!picture) return;
-    picture.video = video;
-    const onFrame = () => {
-      picture.hasNewFrame = true;
-      video.requestVideoFrameCallback(onFrame);
-    };
-    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onFrame);
-  }
 
   /** Donji rub slike u pikselima; bez vrijednosti kad slike još nema ili je iza kamere. */
   function cornerOf(key: string): Corner | undefined {
@@ -363,9 +349,7 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   return {
     render,
     resize,
-    attachVideo,
     cornerOf,
-    isReady: () => pictures.some((picture) => picture.state === 'ready'),
     isLost: () => isLost,
     lowerQuality() {
       if (quality <= 0.6) return;

@@ -1,4 +1,3 @@
-import { pickVideoSrc, shouldSkipVideo } from '../hero/video-source';
 import { clamp } from './math';
 import { easeStops, placements } from './route';
 import { createScene, type PictureSource } from './scene';
@@ -6,6 +5,9 @@ import { createScene, type PictureSource } from './scene';
 const SMOOTHING = 0.14; // sekunde; koliko meko let prati scroll
 const SLOW_FRAME = 0.024;
 const SCREENS_PER_STOP = 1.25;
+const SCREENS_TO_LAND = 2.4; // od imena mjesta do brončanog doba
+const INTERLUDE = [0.24, 0.62]; // dio tog puta na kojem piše „Krenimo od početka”
+const LANDING_TIME = 1350; // ms po zaslonu; isto spuštanje kad ga pokrene klik na godinu ili tipka
 const MIN_TICK_GAP = 44; // px; da se i bliske godine mogu pročitati i kliknuti
 
 const root = document.querySelector<HTMLElement>('[data-flight]');
@@ -19,30 +21,33 @@ function start(root: HTMLElement) {
   const ticks = [...root.querySelectorAll<HTMLAnchorElement>('[data-flight-tick]')];
   const figures = [...root.querySelectorAll<HTMLElement>('[data-picture]')];
   const captions = figures.map((figure) => ({ key: figure.dataset.picture!, element: figure.querySelector<HTMLElement>('figcaption') }));
+  const interlude = root.querySelector<HTMLElement>('[data-flight-interlude]')!;
   const counter = root.querySelector<HTMLElement>('[data-flight-counter]')!;
   const line = root.querySelector<HTMLElement>('[data-flight-line]')!;
-  const [previous, next] = ['previous', 'next'].map((name) => root.querySelector<HTMLButtonElement>(`[data-flight-${name}]`)!);
-  const years = panels.map((panel) => Number(panel.dataset.year));
+  const now = root.querySelector<HTMLElement>('[data-now]');
+  if (now) {
+    // Stranica je statična, pa se godina za „Danas” uzima pri posjetu, a ne pri objavi.
+    now.dataset.year = String(new Date().getFullYear());
+    now.dataset.sign = `${now.dataset.year}${root.dataset.yearSuffix}`;
+  }
+  const years = panels.map((panel) => Number(panel.dataset.year ?? 0)); // prvi panel je uvod, bez godine
   const lastStop = panels.length - 1;
   const isSmall = window.matchMedia('(max-width: 960px)').matches;
-
-  // Na uspravnom mobitelu početni je kadar izrez, da ostane oštar i da selo bude u sredini.
-  const isUpright = window.matchMedia('(max-width: 767px) and (orientation: portrait)').matches;
 
   const sources: PictureSource[] = figures
     .filter((figure) => placements[figure.dataset.picture!])
     .map((figure) => ({
       key: figure.dataset.picture!,
       stop: Number(figure.dataset.stop),
-      url: ((isUpright && figure.dataset.upright) || (isSmall ? figure.dataset.small : figure.dataset.large))!,
+      url: (isSmall ? figure.dataset.small : figure.dataset.large)!,
       ratio: Number(figure.dataset.ratio),
-      share: isUpright && figure.dataset.share ? Number(figure.dataset.share) : 1,
     }));
 
   let scene: ReturnType<typeof createScene>;
   try {
     scene = createScene(canvas, sources, panels.slice(1).map((panel) => panel.dataset.sign!));
   } catch {
+    root.classList.remove('is-flying');
     return;
   }
 
@@ -62,13 +67,16 @@ function start(root: HTMLElement) {
    * Razmaci na vremenskoj crti prate broj godina. Svaki najprije dobije najmanju širinu za oznaku,
    * a ostatak crte dijeli se točno razmjerno: 1895. i 1909. inače bi bile jedna na drugoj.
    */
-  function placeTicks() {
-    const width = ticks[0].closest('ol')!.clientWidth;
+  function spread(length: number) {
     const first = years[1];
     const span = years[lastStop] - first;
-    const gaps = lastStop - 1;
-    const reserved = width ? Math.min(0.8, (gaps * MIN_TICK_GAP) / width) : 0.4;
-    tickPlaces = ticks.map((_, index) => (reserved * index) / gaps + ((1 - reserved) * (years[index + 1] - first)) / span);
+    const needed = (lastStop - 1) * MIN_TICK_GAP;
+    const reserved = length ? Math.min(0.92, needed / length) : 0.4;
+    return years.slice(1).map((year, index) => (reserved * index) / (lastStop - 1) + ((1 - reserved) * (year - first)) / span);
+  }
+
+  function placeTicks() {
+    tickPlaces = spread(ticks[0].closest('ol')!.clientWidth);
     ticks.forEach((tick, index) => tick.parentElement!.style.setProperty('left', `${(tickPlaces[index] * 100).toFixed(3)}%`));
   }
 
@@ -81,15 +89,46 @@ function start(root: HTMLElement) {
 
   function measure() {
     placeTicks();
-    root.style.setProperty('height', `${(lastStop * SCREENS_PER_STOP + 1) * 100}svh`);
+    root.style.setProperty('height', `${(allScreens + 1) * 100}svh`);
     top = root.getBoundingClientRect().top + window.scrollY;
     travel = Math.max(1, root.offsetHeight - canvas.clientHeight);
     scene.resize();
   }
 
-  const goal = () => clamp((window.scrollY - top) / travel) * lastStop;
-  const goTo = (stop: number, behavior: ScrollBehavior = 'smooth') =>
-    window.scrollTo({ top: top + (clamp(stop, 0, lastStop) / lastStop) * travel, behavior });
+  /** Put do prvog razdoblja duži je od ostalih, pa se scroll u razdoblja preračunava u dva dijela. */
+  const allScreens = SCREENS_TO_LAND + (lastStop - 1) * SCREENS_PER_STOP;
+  const scrollOf = (stop: number) => {
+    const screens = clamp(stop) * SCREENS_TO_LAND + (clamp(stop, 1, lastStop) - 1) * SCREENS_PER_STOP;
+    return top + (screens / allScreens) * travel;
+  };
+  const goal = () => {
+    const screens = clamp((window.scrollY - top) / travel) * allScreens;
+    if (screens < SCREENS_TO_LAND) return screens / SCREENS_TO_LAND;
+    return 1 + (screens - SCREENS_TO_LAND) / SCREENS_PER_STOP;
+  };
+  const goTo = (stop: number, behavior: ScrollBehavior = 'smooth') => window.scrollTo({ top: scrollOf(clamp(stop, 0, lastStop)), behavior });
+
+  /** Glatki scroll preglednika preletio bi spuštanje u trenu, pa ga vodi skripta; svaki dodir ga prekida. */
+  function land() {
+    const from = window.scrollY;
+    const distance = scrollOf(1) - from;
+    const duration = clamp((Math.abs(distance) / window.innerHeight) * LANDING_TIME, 600, 3600);
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    let started = 0;
+    let isStopped = false;
+    const cancel = () => (isStopped = true);
+    events.forEach((name) => window.addEventListener(name, cancel, { passive: true }));
+    const move = (time: number) => {
+      started ||= time;
+      const k = clamp((time - started) / duration);
+      if (!isStopped) window.scrollTo({ top: from + distance * (k * k * (3 - 2 * k)), behavior: 'instant' });
+      if (k < 1 && !isStopped) return void requestAnimationFrame(move);
+      events.forEach((name) => window.removeEventListener(name, cancel));
+    };
+    requestAnimationFrame(move);
+  }
+
+  const visit = (stop: number) => (stop === 1 && goal() < 0.5 ? land() : goTo(stop));
 
   function formatYear(year: number) {
     const isBefore = year < 0;
@@ -107,19 +146,19 @@ function start(root: HTMLElement) {
 
   function updateInterface(current: number) {
     const nearest = Math.round(current);
-    activate(Math.abs(current - nearest) < 0.27 ? nearest : -1);
+    activate(Math.abs(current - nearest) < (nearest ? 0.27 : 0.16) ? nearest : -1);
+    root.classList.toggle('is-above', current < INTERLUDE[1]);
+    interlude.classList.toggle('is-shown', current > INTERLUDE[0] && current < INTERLUDE[1]);
     ticks.forEach((tick, index) => {
       if (index + 1 === nearest) tick.setAttribute('aria-current', 'step');
       else tick.removeAttribute('aria-current');
     });
-    previous.disabled = current < 0.05;
-    next.disabled = current > lastStop - 0.05;
     line.style.setProperty('transform', `scaleX(${lineAt(current).toFixed(4)})`);
 
-    // Prva je slika današnja, pa brojač kreće tek od najstarijeg razdoblja.
+    // Početak je priča o imenu, pa brojač kreće tek od najstarijeg razdoblja.
     const from = clamp(Math.floor(current), 1, lastStop);
     const to = Math.min(from + 1, lastStop);
-    const text = current < 0.5 ? '' : formatYear(years[from] + (years[to] - years[from]) * clamp(current - from));
+    const text = current < INTERLUDE[1] ? '' : formatYear(years[from] + (years[to] - years[from]) * clamp(current - from));
     if (text !== writtenYear) counter.textContent = writtenYear = text;
   }
 
@@ -136,38 +175,17 @@ function start(root: HTMLElement) {
     }
   }
 
-  const filmed = figures.find((figure) => figure.dataset.video);
-  let film: HTMLVideoElement | undefined;
-  let isFilmOn = false;
-
-  /** Početna slika oživi kad je stranica učitana, a stane čim je let prođe. */
-  function updateFilm(current: number) {
-    const isWanted = current < 1 && document.readyState === 'complete' && scene.isReady();
-    if (!filmed || isWanted === isFilmOn) return;
-    isFilmOn = isWanted;
-    if (!isWanted) return film?.pause();
-    if (!film) {
-      if (shouldSkipVideo()) return;
-      film = document.createElement('video');
-      Object.assign(film, { muted: true, loop: true, playsInline: true, src: pickVideoSrc(filmed.dataset.video!, isUpright) });
-      scene.attachVideo(filmed.dataset.picture!, film);
-    }
-    film.play().catch(() => {}); // npr. štednja baterije: ostaje slika
-  }
-
   function tick(time: number) {
     const elapsed = lastTime ? (time - lastTime) / 1000 : 1 / 60;
     const step = Math.min(elapsed, 0.05);
     lastTime = time;
     position += (goal() - position) * (1 - Math.exp(-step / SMOOTHING));
     look.forEach((value, i) => (look[i] = value + (pointer[i] - value) * (1 - Math.exp(-step / 0.35))));
-    // Početna snimka miruje; pogled prati miš tek kad let krene.
+    // Početni prizor miruje; pogled prati miš tek kad let krene.
     const freedom = clamp((position - 0.4) / 0.5);
     scene.render(easeStops(position), time / 1000, step, [look[0] * freedom, look[1] * freedom]);
     updateInterface(position);
     placeCaptions();
-    updateFilm(position);
-    if (scene.isReady()) root.classList.add('is-ready');
 
     // Slabiji uređaj dobiva nižu rezoluciju, a ne zastajkivanje.
     slowFrames = elapsed > SLOW_FRAME && elapsed < 0.2 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
@@ -180,15 +198,16 @@ function start(root: HTMLElement) {
   }
 
   function leave() {
-    film?.pause();
-    root.classList.remove('is-flying', 'is-ready');
+    root.classList.remove('is-flying', 'is-above');
     root.style.removeProperty('height');
     panels.forEach((panel) => (panel.inert = false));
   }
 
-  root.classList.add('is-flying');
+  root.classList.add('is-flying'); // obično je već postavljen (gate.js)
   measure();
   position = goal();
+  root.classList.toggle('is-above', position < INTERLUDE[1]);
+  root.classList.add('is-started');
 
   new IntersectionObserver(([entry]) => {
     cancelAnimationFrame(frame);
@@ -213,12 +232,10 @@ function start(root: HTMLElement) {
     pointer[1] = (event.clientY / window.innerHeight) * 2 - 1;
   });
 
-  previous.addEventListener('click', () => goTo(Math.ceil(goal() - 0.05) - 1));
-  next.addEventListener('click', () => goTo(Math.floor(goal() + 0.05) + 1));
   window.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || goal() >= lastStop) return;
-    if (event.key === 'ArrowRight') next.click();
-    if (event.key === 'ArrowLeft') previous.click();
+    if (event.key === 'ArrowRight') visit(Math.floor(goal() + 0.05) + 1);
+    if (event.key === 'ArrowLeft') visit(Math.ceil(goal() - 0.05) - 1);
   });
 
   const stopOf = (hash: string) => panels.findIndex((panel) => panel.id && `#${panel.id}` === hash);
@@ -227,7 +244,7 @@ function start(root: HTMLElement) {
     const stop = link ? stopOf(link.hash) : -1;
     if (stop < 0) return;
     event.preventDefault();
-    goTo(stop);
+    visit(stop);
   });
   const linked = stopOf(window.location.hash);
   if (linked > 0) {

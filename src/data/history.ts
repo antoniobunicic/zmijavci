@@ -3,8 +3,6 @@ import type { Localized } from '../i18n/ui';
 import basilica from '../assets/images/bazilika.webp';
 import stecci from '../assets/images/stecci-brizine.webp';
 import bridge from '../assets/images/zmijavacki-most.webp';
-import village from '../assets/images/povijest/selo.webp';
-import villageUpright from '../assets/images/povijest/selo-uspravno.webp';
 import cross from '../assets/images/kriz.webp';
 import advent from '../assets/images/advent-panorama.webp';
 import fortress from '../assets/images/izlet-topana.jpg';
@@ -25,6 +23,8 @@ import church from '../assets/images/povijest/crkva.webp';
 import map1909 from '../assets/images/povijest/karta-1909.webp';
 import oldHouses from '../assets/images/povijest/stare-kuce.webp';
 import oldHouse from '../assets/images/povijest/stara-kuca.webp';
+import mercedes from '../assets/images/povijest/mercedes.webp';
+import train from '../assets/images/povijest/vlak.webp';
 
 /** Zapis u kronici: kad se dogodilo ili gdje je nalazište, i što se o tome zna. */
 interface ChronicleNote {
@@ -37,7 +37,8 @@ export interface Picture {
   key: string;
   src: ImageMetadata;
   alt: Localized;
-  caption: Localized;
+  /** Bez potpisa je slika koju opisuje potpis one ispred nje. */
+  caption?: Localized;
 }
 
 export interface Era {
@@ -46,6 +47,8 @@ export interface Era {
   year: number;
   /** Goleme brojke koje u letu stoje iza slike. */
   sign: Localized;
+  /** Razdoblje koje traje: godina mu je uvijek trenutna. */
+  isNow?: boolean;
   stamp: Localized;
   /** Kratka oznaka na vremenskoj crti. */
   tick: Localized;
@@ -63,22 +66,17 @@ export const historyCopy = {
     hr: 'Prođite kroz četiri tisuće godina Zmijavaca: od brončanodobnih gradina i rimske ceste do bazilike, stećaka, starih karata, mostova na Vrljici i današnjeg sela.',
     en: 'Travel through four thousand years of Zmijavci: from Bronze Age hillforts and a Roman road to the basilica, stećci, old maps, the Vrljika bridges and the village of today.',
   },
-  opening: {
-    hr: 'Četiri tisuće godina života na rubu Imotskog polja. Vratite se na početak i prođite ih do danas.',
-    en: 'Four thousand years of life on the edge of the Imotski field. Go back to the beginning and travel through them to today.',
-  },
-  hint: { hr: 'Scrollajte kroz vrijeme', en: 'Scroll through time' },
-  previous: { hr: 'Prethodno razdoblje', en: 'Previous period' },
-  next: { hr: 'Sljedeće razdoblje', en: 'Next period' },
   timeline: { hr: 'Vremenska crta', en: 'Timeline' },
   periods: { hr: 'Razdoblja', en: 'Periods' },
   beforeChrist: { hr: 'pr. Kr.', en: 'BC' },
   visit: { hr: 'Posjetite danas', en: 'Visit today' },
-  nameTitle: { hr: 'Odakle ime Zmijavci?', en: 'Where does the name come from?' },
+  nameTitle: { hr: 'Otkud ime Zmijavci?', en: 'Why is it called Zmijavci?' },
   nameLead: {
     hr: 'Pouzdanog odgovora nema. Jedni ga vežu uz zmije, drugi uz prezime Zmijarević. Arheolog Ljubomir Gudelj predložio je i treće objašnjenje: zaselci su se zbili uz zavojiti rub polja, koji u krajoliku vijuga poput zmije.',
     en: 'No one knows for certain. Some link it to snakes (zmija is Croatian for snake), others to the surname Zmijarević. Archaeologist Ljubomir Gudelj has proposed a third explanation: the hamlets cluster along the edge of the field, which winds through the landscape like a snake.',
   },
+  interludeLead: { hr: 'Ljudi su ovdje živjeli davno prije tog imena.', en: 'People lived here long before that name.' },
+  interlude: { hr: 'Krenimo od početka', en: 'Let’s start at the beginning' },
   chronicleTitle: { hr: 'Kronika', en: 'Chronicle' },
   sourcesTitle: { hr: 'Izvori', en: 'Sources' },
   creditsTitle: { hr: 'Slike i karte', en: 'Pictures and maps' },
@@ -88,18 +86,8 @@ export const historyCopy = {
   },
 } satisfies Record<string, Localized>;
 
-/**
- * Današnje selo iz zraka; kroz ovaj kadar kamera ulazi u prošlost. Slike su prva sličica snimke,
- * a uspravni kadar je izrez iste snimke za mobitel, širok 42 % izvorne.
- */
-export const openingPicture: Picture & { video: string; upright: { src: ImageMetadata; share: number } } = {
-  key: 'selo',
-  src: village,
-  video: 'selo',
-  upright: { src: villageUpright, share: 0.4219 },
-  alt: { hr: 'Zmijavci i Imotsko polje iz zraka', en: 'Zmijavci and the Imotski field from the air' },
-  caption: { hr: 'Zmijavci danas', en: 'Zmijavci today' },
-};
+/** Za „Danas”; u letu je zamijeni godina u kojoj je posjetitelj (src/scripts/history/index.ts). */
+const currentYear = new Date().getFullYear();
 
 export const eras: Era[] = [
   {
@@ -512,6 +500,90 @@ export const eras: Era[] = [
     ],
   },
   {
+    id: '1971',
+    year: 1971,
+    sign: { hr: '1971.', en: '1971' },
+    stamp: { hr: '20. stoljeće', en: '20th century' },
+    tick: { hr: '1971.', en: '1971' },
+    title: { hr: 'Put u Njemačku', en: 'The road to Germany' },
+    summary: {
+      hr: 'Polje ne može prehraniti sve. Popis iz 1971. bilježi da više od 18 % stanovnika općine Imotski, kojoj tada pripadaju i Zmijavci, živi u inozemstvu, najviše u Njemačkoj. Kući se vraćaju o blagdanima, a mercedes postaje znak uspjeha.',
+      en: 'The field cannot feed everyone. The 1971 census shows more than 18% of the people of the municipality of Imotski, which then includes Zmijavci, living abroad, most of them in Germany. They come home for the holidays, and a Mercedes becomes the sign of success.',
+    },
+    notes: [
+      {
+        when: { hr: 'Prije 1914.', en: 'Before 1914' },
+        what: {
+          hr: 'Mnogi iz Imotske krajine odlaze raditi preko oceana.',
+          en: 'Many people from the Imotski region leave to work overseas.',
+        },
+      },
+      {
+        when: { hr: '1941. – 1945.', en: '1941 – 1945' },
+        what: {
+          hr: 'Drugi svjetski rat i poraće odnose živote mještana. Na njih danas podsjeća križ na Todorića gradini.',
+          en: 'The Second World War and its aftermath claim lives in the village. The cross on Todorića gradina now commemorates them.',
+        },
+      },
+      {
+        when: { hr: 'Nakon 1950.', en: 'After 1950' },
+        what: {
+          hr: 'Brdski zaselci ostaju prazni prije nego što je do njih stigla struja. Dio stanovnika seli bliže polju.',
+          en: 'The hill hamlets empty out before electricity ever reaches them. Some of their residents move closer to the field.',
+        },
+      },
+      {
+        when: { hr: '1971.', en: '1971' },
+        what: {
+          hr: 'Općina Imotski ima 47 417 stanovnika, a na radu u inozemstvu popisano ih je 8767.',
+          en: 'The municipality of Imotski has 47,417 residents, and 8,767 are recorded as working abroad.',
+        },
+      },
+      {
+        when: { hr: '1974.', en: '1974' },
+        what: {
+          hr: 'Osnovan je nogometni klub Croatia, a na Okrugljači je uređeno novo groblje.',
+          en: 'The football club Croatia is founded, and a new cemetery is laid out at Okrugljača.',
+        },
+      },
+      {
+        when: { hr: '1980-e', en: '1980s' },
+        what: {
+          hr: 'Svake subote iz Imotskog za Njemačku kreće dvanaest punih autobusa.',
+          en: 'Every Saturday twelve full buses leave Imotski for Germany.',
+        },
+      },
+    ],
+    pictures: [
+      {
+        key: 'mercedes',
+        src: mercedes,
+        alt: { hr: 'Bijeli Mercedes-Benz W115', en: 'White Mercedes-Benz W115' },
+        caption: {
+          hr: 'Mercedes W115, u Imotskoj krajini „minika”. Na fotografiji vlaka: talijanski radnici kreću kući za Božić, Freiburg 1966.',
+          en: 'Mercedes W115, known around Imotski as the “minika”. In the train photo: Italian workers heading home for Christmas, Freiburg 1966.',
+        },
+      },
+      {
+        key: 'vlak',
+        src: train,
+        alt: { hr: 'Talijanski radnici mašu s prozora vlaka, 1966.', en: 'Italian workers waving from the windows of a train, 1966' },
+      },
+      {
+        key: 'stareKuce',
+        src: oldHouses,
+        alt: { hr: 'Napuštene kamene kuće u zelenilu', en: 'Abandoned stone houses overgrown with greenery' },
+        caption: { hr: 'Napuštene kamene kuće u Zmijavcima', en: 'Abandoned stone houses in Zmijavci' },
+      },
+      {
+        key: 'staraKuca',
+        src: oldHouse,
+        alt: { hr: 'Kamena kuća obrasla bršljanom', en: 'Stone house covered in ivy' },
+        caption: { hr: 'Bršljan preuzima stare zidove', en: 'Ivy takes over the old walls' },
+      },
+    ],
+  },
+  {
     id: '1998',
     year: 1998,
     sign: { hr: '1998.', en: '1998' },
@@ -523,13 +595,6 @@ export const eras: Era[] = [
       en: 'The divided village gains its own parish in 1982 and its own municipality in 1997. A year later a votive cross some fifteen metres tall is raised on Todorića gradina.',
     },
     notes: [
-      {
-        when: { hr: 'Nakon 1950.', en: 'After 1950' },
-        what: {
-          hr: 'Brdski zaselci ostaju prazni prije nego što je do njih stigla struja. Dio stanovnika seli bliže polju.',
-          en: 'The hill hamlets empty out before electricity ever reaches them. Some of their residents move closer to the field.',
-        },
-      },
       {
         when: { hr: '1992.', en: '1992' },
         what: {
@@ -560,24 +625,13 @@ export const eras: Era[] = [
         alt: { hr: 'Zavjetni križ na Todorića gradini iznad polja', en: 'The votive cross on Todorića gradina above the field' },
         caption: { hr: 'Zavjetni križ na Todorića gradini', en: 'The votive cross on Todorića gradina' },
       },
-      {
-        key: 'stareKuce',
-        src: oldHouses,
-        alt: { hr: 'Napuštene kamene kuće u zelenilu', en: 'Abandoned stone houses overgrown with greenery' },
-        caption: { hr: 'Napuštene kamene kuće u Zmijavcima', en: 'Abandoned stone houses in Zmijavci' },
-      },
-      {
-        key: 'staraKuca',
-        src: oldHouse,
-        alt: { hr: 'Kamena kuća obrasla bršljanom', en: 'Stone house covered in ivy' },
-        caption: { hr: 'Bršljan preuzima stare zidove', en: 'Ivy takes over the old walls' },
-      },
     ],
   },
   {
     id: 'danas',
-    year: 2026,
-    sign: { hr: '2026.', en: '2026' },
+    year: currentYear,
+    sign: { hr: `${currentYear}.`, en: `${currentYear}` },
+    isNow: true,
     stamp: { hr: 'Danas', en: 'Today' },
     tick: { hr: 'Danas', en: 'Today' },
     title: { hr: 'Živo selo na rubu polja', en: 'A living village by the field' },
@@ -655,6 +709,14 @@ export const sources: Source[] = [
   {
     text: same('Wikipedia: Imotski'),
     url: 'https://en.wikipedia.org/wiki/Imotski',
+  },
+  {
+    text: same('Sara Žerić, Ulf Brunnbauer: “The gastarbeiters built everything for us”, Contemporary Southeastern Europe 11(1), 2024.'),
+    url: 'https://www.contemporarysee.org/allfiles/documents/file-145-the-gastarbeiters-built-everything-for-us-migrations-memories-and-emptiness-in-the-dalmatian-hinterland.pdf',
+  },
+  {
+    text: { hr: 'Radio Imotski: NK Croatia Zmijavci slavi 50. godišnjicu osnutka, 2024.', en: 'Radio Imotski: NK Croatia Zmijavci marks its 50th anniversary, 2024' },
+    url: 'https://radioimotski.hr/2024/11/28/nk-croatia-zmijavci-slavi-50-godisnjicu-osnutka/',
   },
   {
     text: {
@@ -775,6 +837,19 @@ export const credits: Credit[] = [
     author: same('Théodore Valério'),
     licence: { hr: 'javno dobro', en: 'public domain' },
     url: 'https://commons.wikimedia.org/wiki/File:Valerio_-_Musiciens_Morlaques_(Salone),_1864.jpg',
+  },
+  {
+    text: { hr: 'Mercedes-Benz W115 (obrađeno: uklonjena pozadina)', en: 'Mercedes-Benz W115 (edited: background removed)' },
+    author: same('Rudolf Stricker'),
+    licence: { hr: 'slobodno uz navođenje autora', en: 'free use with attribution' },
+    url: 'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W115_front_20080816.jpg',
+  },
+  {
+    text: { hr: 'Talijanski radnici na vlaku, Freiburg, 16. 12. 1966.', en: 'Italian workers on a train, Freiburg, 16 December 1966' },
+    author: same('Willy Pragher, Landesarchiv Baden-Württemberg'),
+    licence: same('CC BY 4.0'),
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0',
+    url: 'https://commons.wikimedia.org/wiki/File:Freiburg-_Hauptbahnhof;_Italienische_%22Gastarbeiter%22_im_Zug_-_LABW_-_Staatsarchiv_Freiburg_W_134_Nr._072192d.jpeg',
   },
   {
     text: { hr: 'Crkva Svih svetih (obrađeno: uklonjeni zvonik i okolina)', en: 'All Saints’ Church (edited: bell tower and surroundings removed)' },
