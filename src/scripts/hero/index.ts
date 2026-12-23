@@ -33,9 +33,16 @@ function initHero(hero: HTMLElement, layer: HTMLElement) {
   document.addEventListener('visibilitychange', player.handleDocumentVisibility);
 
   camera.start();
-  whenPageIsIdle(player.loadVideos);
+  // Za vrijeme uvodne animacije video čeka da se bazilika raširi preko zaslona (vidi scripts/intro.ts).
+  if (document.documentElement.classList.contains('has-intro')) {
+    document.addEventListener('intro:expand', () => whenPageIsIdle(player.loadVideos), { once: true });
+  } else {
+    whenPageIsIdle(player.loadVideos);
+  }
+
+  return { root: hero, player, camera };
 }
 
-const hero = document.querySelector<HTMLElement>('[data-hero]');
-const layer = hero?.querySelector<HTMLElement>('[data-hero-layer]');
-if (hero && layer) initHero(hero, layer);
+const section = document.querySelector<HTMLElement>('[data-hero]');
+const layer = section?.querySelector<HTMLElement>('[data-hero-layer]');
+export const hero = section && layer ? initHero(section, layer) : null;

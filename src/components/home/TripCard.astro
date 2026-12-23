@@ -6,22 +6,23 @@ import type { Lang } from '../../i18n/ui';
 interface Props {
   lang: Lang;
   trip: Trip;
+  active?: boolean;
 }
 
-const { lang, trip } = Astro.props;
+const { lang, trip, active = false } = Astro.props;
 ---
 
-<article class="trip card">
+<article class:list={['trip', { 'is-active': active }]} data-trip>
   <figure class="trip__img">
     <ResponsiveImage
       src={trip.image.src}
       alt={trip.image.alt[lang]}
       widths={[440, 800, 1150]}
-      sizes="(max-width: 800px) 92vw, 440px"
+      sizes="(max-width: 900px) 92vw, 760px"
     />
   </figure>
-  <div class="trip__text">
-    <h3>{trip.name[lang]}</h3>
-    <p>{trip.description[lang]}</p>
-  </div>
+  <h3 class="trip__name">
+    <button type="button" aria-expanded={active ? 'true' : 'false'}><span>{trip.name[lang]}</span></button>
+  </h3>
+  <p class="trip__text">{trip.description[lang]}</p>
 </article>

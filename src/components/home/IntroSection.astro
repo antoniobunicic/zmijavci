@@ -1,7 +1,6 @@
 ---
 import '../../styles/components/intro.css';
-import Eyebrow from '../ui/Eyebrow.astro';
-import LandmarkCarousel from './LandmarkCarousel.astro';
+import LandmarkWall from './LandmarkWall.astro';
 import { introCopy } from '../../data/intro';
 import { sectionId } from '../../i18n/routes';
 import type { Lang } from '../../i18n/ui';
@@ -13,17 +12,13 @@ interface Props {
 }
 
 const { lang, landmarks } = Astro.props;
-const copy = introCopy[lang];
 ---
 
 <section id={sectionId('intro', lang)} class="section intro section--white">
-  <div class="container intro__head">
-    <Eyebrow tone="accent">{copy.eyebrow}</Eyebrow>
-    <p class="intro__lead" data-word-reveal>
-      {copy.lead.split(' ').map((word) => <span class="intro__word">{word} </span>)}
-    </p>
-  </div>
-  <LandmarkCarousel lang={lang} landmarks={landmarks} />
+  <LandmarkWall lang={lang} landmarks={landmarks} />
+  <p class="container intro__lead" data-word-reveal>
+    {introCopy[lang].lead.split(' ').map((word) => <span class="intro__word">{word} </span>)}
+  </p>
 </section>
 
 <script src="../../scripts/word-reveal.ts"></script>

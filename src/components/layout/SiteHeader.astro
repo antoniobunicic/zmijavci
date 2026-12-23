@@ -1,7 +1,9 @@
 ---
 import '../../styles/components/site-header.css';
 import Brand from './Brand.astro';
-import { homePath, navLabel, navOrder, sectionHref, type NavSection } from '../../i18n/routes';
+import MenuButton from './MenuButton.astro';
+import SiteMenu from './SiteMenu.astro';
+import { homePath, navItems, sectionHref, type NavKey } from '../../i18n/routes';
 import { ui, type Lang } from '../../i18n/ui';
 
 interface Props {
@@ -9,7 +11,7 @@ interface Props {
   variant: 'home' | 'overlay' | 'solid';
   /** Adresa iste stranice na drugom jeziku. */
   alternatePath?: string;
-  currentSection?: NavSection;
+  currentSection?: NavKey;
 }
 
 const { lang, variant, alternatePath, currentSection } = Astro.props;
@@ -21,13 +23,9 @@ const { otherLanguage, mainNavigation } = ui[lang];
   <Brand lang={lang} href={onHome ? sectionHref('intro', lang, true) : homePath(lang)} />
   <nav class="site-nav" aria-label={mainNavigation}>
     {
-      navOrder.map((section) => (
-        <a
-          href={sectionHref(section, lang, onHome)}
-          class="link-plain"
-          aria-current={section === currentSection ? 'true' : undefined}
-        >
-          {navLabel(section, lang)}
+      navItems(lang, onHome).map(({ key, label, href }) => (
+        <a href={href} class="link-plain" aria-current={key === currentSection ? 'true' : undefined}>
+          {label}
         </a>
       ))
     }
@@ -46,5 +44,7 @@ const { otherLanguage, mainNavigation } = ui[lang];
         </a>
       )
     }
+    <MenuButton lang={lang} />
   </div>
 </header>
+<SiteMenu lang={lang} onHome={onHome} alternatePath={alternatePath} />

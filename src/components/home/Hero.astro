@@ -1,5 +1,6 @@
 ---
 import '../../styles/components/hero.css';
+import '../../styles/components/passage.css';
 import HeroMedia from './HeroMedia.astro';
 import HeroLocation from './HeroLocation.astro';
 import { heroCopy } from '../../data/hero';
@@ -13,12 +14,14 @@ const { lang } = Astro.props;
 const copy = heroCopy[lang];
 ---
 
-<section class="hero" data-hero aria-label={copy.regionLabel}>
-  <h1 class="visually-hidden">{copy.h1}</h1>
-  <HeroMedia lang={lang} />
-  <div class="hero__scrim" aria-hidden="true"></div>
-  <slot />
-  <HeroLocation lang={lang} />
-</section>
+<div class="hero-track" data-hero-track>
+  <section class="hero" data-hero aria-label={copy.regionLabel}>
+    <h1 class="visually-hidden">{copy.h1}</h1>
+    <HeroMedia lang={lang} />
+    <slot />
+    <HeroLocation lang={lang} />
+  </section>
+</div>
 
 <script src="../../scripts/hero/index.ts"></script>
+<script src="../../scripts/passage.ts"></script>

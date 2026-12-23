@@ -1,5 +1,4 @@
 ---
-import '../../styles/components/card.css';
 import '../../styles/components/trips.css';
 import Eyebrow from '../ui/Eyebrow.astro';
 import SectionHead from '../ui/SectionHead.astro';
@@ -28,7 +27,9 @@ const copy = tripsCopy[lang];
       <TextLink href={sectionHref('trips', lang, true)} dark>{copy.map}</TextLink>
     </SectionHead>
     <div class="trips">
-      {trips.map((trip) => <TripCard lang={lang} trip={trip} />)}
+      {trips.map((trip, index) => <TripCard lang={lang} trip={trip} active={index === 0} />)}
     </div>
   </div>
 </section>
+
+<script src="../../scripts/trip-panels.ts"></script>

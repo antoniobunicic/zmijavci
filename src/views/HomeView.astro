@@ -2,8 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SkipLink from '../components/layout/SkipLink.astro';
 import SiteHeader from '../components/layout/SiteHeader.astro';
+import SiteDock from '../components/layout/SiteDock.astro';
 import SiteFooter from '../components/layout/SiteFooter.astro';
 import Hero from '../components/home/Hero.astro';
+import SiteIntro from '../components/home/SiteIntro.astro';
 import IntroSection from '../components/home/IntroSection.astro';
 import EventsSection from '../components/home/EventsSection.astro';
 import StaysSection from '../components/home/StaysSection.astro';
@@ -36,11 +38,14 @@ const socialImage = await socialImageUrl(socialSource, Astro.site!);
   alternatePath={alternatePath}
   socialImage={socialImage}
   structuredData={[websiteSchema(lang, url), destinationSchema(lang, url, socialImage)]}
+  intro
 >
   <SkipLink lang={lang} target={sectionId('intro', lang)} />
+  <SiteIntro />
   <Hero lang={lang}>
     <SiteHeader lang={lang} variant="home" alternatePath={alternatePath} />
   </Hero>
+  <SiteDock lang={lang} />
   <main>
     <IntroSection lang={lang} landmarks={landmarks} />
     <EventsSection lang={lang} events={events} />
@@ -50,3 +55,5 @@ const socialImage = await socialImageUrl(socialSource, Astro.site!);
   </main>
   <SiteFooter lang={lang} onHome />
 </BaseLayout>
+
+<script src="../scripts/reveal.ts"></script>

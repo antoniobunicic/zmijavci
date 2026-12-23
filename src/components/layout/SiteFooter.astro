@@ -1,7 +1,7 @@
 ---
 import '../../styles/components/site-footer.css';
 import Brand from './Brand.astro';
-import { homePath, navLabel, navOrder, sectionHref } from '../../i18n/routes';
+import { homePath, navItems } from '../../i18n/routes';
 import { ui, type Lang } from '../../i18n/ui';
 
 interface Props {
@@ -13,19 +13,19 @@ const { lang, onHome = false } = Astro.props;
 const { footer } = ui[lang];
 ---
 
-<footer class="site-footer">
+<footer class="site-footer" data-footer>
   <div class="container">
     <div class="site-footer__top">
       <div class="site-footer__cta">
-        <p class="display display--sm two-tone">{footer.claim} <em>{footer.claimAccent}</em></p>
+        <p class="display display--xl two-tone">{footer.claim} <em>{footer.claimAccent}</em></p>
       </div>
       <div class="site-footer__cols">
         <div>
           <span class="label label--muted">{footer.explore}</span>
           {
-            navOrder.map((section) => (
-              <a href={sectionHref(section, lang, onHome)} class="link-plain">
-                {navLabel(section, lang)}
+            navItems(lang, onHome).map(({ label, href }) => (
+              <a href={href} class="link-plain">
+                {label}
               </a>
             ))
           }
@@ -36,6 +36,7 @@ const { footer } = ui[lang];
         </div>
       </div>
     </div>
+    <p class="site-footer__wordmark" aria-hidden="true"><span>Zmijavci</span></p>
     <div class="site-footer__bottom">
       <Brand
         lang={lang}
@@ -46,3 +47,5 @@ const { footer } = ui[lang];
     </div>
   </div>
 </footer>
+
+<script src="../../scripts/footer-wordmark.ts"></script>

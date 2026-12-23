@@ -23,6 +23,11 @@ const navLabels: Record<NavSection, Localized> = {
 
 export const navOrder: NavSection[] = ['intro', 'events', 'stay', 'food', 'trips'];
 
+/** Stavke glavne navigacije: sekcije naslovnice i samostalna stranica o povijesti. */
+export type NavKey = NavSection | 'history';
+const navKeys: NavKey[] = ['intro', 'history', 'events', 'stay', 'food', 'trips'];
+const historyLabel: Localized = { hr: 'Povijest', en: 'History' };
+
 export const navLabel = (section: NavSection, lang: Lang) => navLabels[section][lang];
 export const sectionId = (section: SectionKey, lang: Lang) => sectionIds[section][lang];
 
@@ -37,3 +42,12 @@ export const landmarkPath = (slugs: Localized, lang: Lang) =>
 
 export const eventPath = (slugs: Localized, lang: Lang) =>
   lang === 'hr' ? `/dogadanja/${slugs.hr}.html` : `/en/events/${slugs.en}.html`;
+
+export const historyPath = (lang: Lang) => (lang === 'hr' ? '/povijest.html' : '/en/history.html');
+
+export const navItems = (lang: Lang, onHome = false) =>
+  navKeys.map((key) =>
+    key === 'history'
+      ? { key, label: historyLabel[lang], href: historyPath(lang), anchor: undefined }
+      : { key, label: navLabel(key, lang), href: sectionHref(key, lang, onHome), anchor: sectionId(key, lang) },
+  );

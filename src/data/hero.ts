@@ -3,6 +3,8 @@ import type { Localized } from '../i18n/ui';
 export interface HeroShot {
   video: string;
   name: Localized;
+  /** Ista znamenitost u galeriji ispod (naziv datoteke u content/landmarks): snimka se na scroll pretvori u nju. */
+  landmark?: string;
   /** Položaj na obrisu općine, u postocima. */
   dot: { x: number; y: number };
 }
@@ -43,11 +45,22 @@ export const heroShots: HeroShot[] = [
   {
     video: 'bazilika',
     name: { hr: 'Ranokršćanska bazilika', en: 'Early Christian Basilica' },
+    landmark: 'ranokrscanska-bazilika',
     dot: { x: 46, y: 30 },
   },
-  { video: 'zmijavacki-most', name: { hr: 'Zmijavački most', en: 'Zmijavci Bridge' }, dot: { x: 58, y: 26 } },
-  { video: 'kriz-uspon', name: GRADINA, dot: GRADINA_DOT },
-  { video: 'kriz', name: GRADINA, dot: GRADINA_DOT },
-  { video: 'crkva', name: { hr: 'Crkva Svih svetih', en: 'All Saints Church' }, dot: { x: 44, y: 46 } },
+  {
+    video: 'zmijavacki-most',
+    name: { hr: 'Zmijavački most', en: 'Zmijavci Bridge' },
+    landmark: 'zmijavacki-most',
+    dot: { x: 58, y: 26 },
+  },
+  { video: 'kriz-uspon', name: GRADINA, landmark: 'todorica-gradina', dot: GRADINA_DOT },
+  { video: 'kriz', name: GRADINA, landmark: 'todorica-gradina', dot: GRADINA_DOT },
+  {
+    video: 'crkva',
+    name: { hr: 'Crkva Svih svetih', en: 'All Saints Church' },
+    landmark: 'crkva-svih-svetih',
+    dot: { x: 44, y: 46 },
+  },
   { video: 'advent', name: { hr: 'Advent u Zmijavcima', en: 'Advent in Zmijavci' }, dot: { x: 39, y: 40 } },
 ];

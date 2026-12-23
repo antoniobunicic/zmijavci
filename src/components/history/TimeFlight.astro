@@ -1,0 +1,104 @@
+---
+import { getImage } from 'astro:assets';
+import '../../styles/components/time-flight.css';
+import ResponsiveImage from '../ui/ResponsiveImage.astro';
+import TextLink from '../ui/TextLink.astro';
+import { eras, historyCopy, openingPicture, type Picture } from '../../data/history';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  /** Adresa stranice znamenitosti prema njezinu hrvatskom slugu. */
+  landmarkLinks: Map<string, { href: string; name: string }>;
+}
+
+const { lang, landmarkLinks } = Astro.props;
+const text = (key: keyof typeof historyCopy) => historyCopy[key][lang];
+
+/** Dvije veličine za WebGL: velika za računalo, manja za mobitel. */
+async function prepare(picture: Picture) {
+  const { width, height } = picture.src;
+  const [large, small] = await Promise.all(
+    [1400, 760].map((size) => getImage({ src: picture.src, format: 'webp', quality: 78, width: Math.min(width, Math.round(size * Math.min(1, width / height))) })),
+  );
+  return { ...picture, large: large.src, small: small.src, ratio: (width / height).toFixed(4) };
+}
+
+const opening = await prepare(openingPicture);
+const upright = await getImage({ src: openingPicture.upright.src, format: 'webp', quality: 78 });
+const stops = await Promise.all(eras.map(async (era) => ({ ...era, pictures: await Promise.all(era.pictures.map(prepare)) })));
+---
+
+<!-- Let kroz vrijeme. Bez skripte ili animacija ostaje obična stranica s istim tekstom i slikama. -->
+<section
+  class="flight"
+  data-flight
+  data-before-christ={text('beforeChrist')}
+  data-year-suffix={lang === 'hr' ? '.' : ''}
+  aria-label={text('timeline')}
+>
+  <div class="flight__stage">
+    <canvas class="flight__canvas" data-flight-canvas aria-hidden="true"></canvas>
+    <slot />
+
+    <div class="flight__panels">
+      <div class="flight__panel flight__panel--opening is-active" data-flight-panel data-year="2026">
+        <figure
+          class="flight__picture"
+          data-picture={opening.key}
+          data-stop="0"
+          data-large={opening.large}
+          data-small={opening.large}
+          data-ratio={opening.ratio}
+          data-upright={upright.src}
+          data-share={openingPicture.upright.share}
+          data-video={openingPicture.video}
+        >
+          <ResponsiveImage src={opening.src} alt="" widths={[800, 1600]} sizes="100vw" priority />
+        </figure>
+        <div class="flight__text">
+          <h1 class="flight__title">{text('title')}</h1>
+          <p class="flight__summary">{text('opening')}</p>
+          <p class="flight__hint" aria-hidden="true">{text('hint')}</p>
+        </div>
+      </div>
+      {
+        stops.map((era, index) => {
+          const place = era.landmark ? landmarkLinks.get(era.landmark) : undefined;
+          return (
+            <article id={era.id} class:list={['flight__panel', { 'flight__panel--right': index % 2 }]} data-flight-panel data-year={era.year} data-sign={era.sign[lang]}>
+              <div class="flight__text">
+                <p class="flight__stamp">{era.stamp[lang]}</p>
+                <h2 class="flight__heading">{era.title[lang]}</h2>
+                <p class="flight__summary">{era.summary[lang]}</p>
+                {place && <TextLink href={place.href} label={`${text('visit')}: ${place.name}`}>{text('visit')}</TextLink>}
+              </div>
+              <div class="flight__pictures">
+                {era.pictures.map((picture) => (
+                  <figure class="flight__picture" data-picture={picture.key} data-stop={index + 1} data-large={picture.large} data-small={picture.small} data-ratio={picture.ratio}>
+                    <ResponsiveImage src={picture.src} alt={picture.alt[lang]} widths={[480, 900, 1400]} sizes="(max-width: 960px) 100vw, 50vw" />
+                    <figcaption>{picture.caption[lang]}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+
+    <nav class="flight__timeline" aria-label={text('periods')}>
+      <p class="flight__counter" data-flight-counter aria-hidden="true"></p>
+      <button type="button" class="flight__arrow" data-flight-previous aria-label={text('previous')}><span aria-hidden="true">←</span></button>
+      <div class="flight__track">
+        <span class="flight__line" aria-hidden="true"><span data-flight-line></span></span>
+        <ol>
+          {stops.map((era) => <li><a href={`#${era.id}`} class="link-plain" data-flight-tick>{era.tick[lang]}</a></li>)}
+        </ol>
+      </div>
+      <button type="button" class="flight__arrow" data-flight-next aria-label={text('next')}><span aria-hidden="true">→</span></button>
+    </nav>
+  </div>
+</section>
+
+<script src="../../scripts/history/index.ts"></script>

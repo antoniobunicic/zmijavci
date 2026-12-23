@@ -1,0 +1,76 @@
+---
+import '../../styles/components/chronicle.css';
+import ExternalLink from '../ui/ExternalLink.astro';
+import TextLink from '../ui/TextLink.astro';
+import { credits, eras, historyCopy, sources } from '../../data/history';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  landmarkLinks: Map<string, { href: string; name: string }>;
+}
+
+const { lang, landmarkLinks } = Astro.props;
+---
+
+<section class="section section--white origin">
+  <div class="container origin__inner">
+    <h2 class="display display--sm">{historyCopy.nameTitle[lang]}</h2>
+    <p>{historyCopy.nameLead[lang]}</p>
+  </div>
+</section>
+
+<section id="kronika" class="section chronicle">
+  <div class="container">
+    <h2 class="display">{historyCopy.chronicleTitle[lang]}</h2>
+    <ol class="chronicle__list">
+      {
+        eras.map((era) => {
+          const place = era.landmark ? landmarkLinks.get(era.landmark) : undefined;
+          return (
+            <li class="chronicle__era">
+              <div class="chronicle__when">
+                <p class="chronicle__stamp">{era.stamp[lang]}</p>
+                <h3>{era.title[lang]}</h3>
+              </div>
+              <div class="chronicle__what">
+                <dl>
+                  {era.notes.map((note) => (
+                    <div>
+                      <dt>{note.when[lang]}</dt>
+                      <dd>{note.what[lang]}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {place && <TextLink href={place.href} dark>{place.name}</TextLink>}
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+    <div class="chronicle__sources">
+      <h3>{historyCopy.sourcesTitle[lang]}</h3>
+      <div>
+        <ul>
+          {sources.map(({ text, url }) => <li>{url ? <ExternalLink href={url}>{text[lang]}</ExternalLink> : text[lang]}</li>)}
+        </ul>
+      </div>
+    </div>
+    <div class="chronicle__sources">
+      <h3>{historyCopy.creditsTitle[lang]}</h3>
+      <div>
+        <ul>
+          {
+            credits.map(({ text, author, licence, licenceUrl, url }) => (
+              <li>
+                <ExternalLink href={url}>{text[lang]}</ExternalLink>, {author[lang]}, {licenceUrl ? <ExternalLink href={licenceUrl}>{licence[lang]}</ExternalLink> : licence[lang]}
+              </li>
+            ))
+          }
+        </ul>
+        <p>{historyCopy.creditsNote[lang]}</p>
+      </div>
+    </div>
+  </div>
+</section>

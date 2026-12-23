@@ -29,6 +29,21 @@
   @view-transition { navigation: none; }
 }
 
+/* ---------- Naslovi i fotografije koji se otkriju pri ulasku (scripts/reveal.ts) ---------- */
+/* Maska je viša od retka da ne odreže kvačice i repove slova. */
+.reveal-word { display: inline-block; overflow: clip; padding: .24em .06em .22em 0; margin: -.24em -.06em -.22em 0; }
+.reveal-word > span { display: inline-block; }
+.reveal-headline .reveal-word > span { translate: 0 135%; }
+.reveal-headline.is-revealed .reveal-word > span {
+  translate: 0 0; transition: translate 1.1s var(--ease-out) calc(var(--i) * 70ms);
+}
+/* Reže se slika, ne okvir: okvir promatra skripta, a odrezan element ne bi nikad „ušao” na zaslon. */
+.reveal-photo.reveal-photo { background: none; }
+.reveal-photo picture { display: block; clip-path: inset(100% 0 0); }
+.reveal-photo img { scale: 1.25; }
+.reveal-photo.is-revealed picture { clip-path: inset(0); transition: clip-path 1.2s cubic-bezier(.76, 0, .24, 1); }
+.reveal-photo.is-revealed img { scale: 1; transition: scale 1.6s var(--ease-out), transform .8s var(--ease-out); }
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
 

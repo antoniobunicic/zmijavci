@@ -23,6 +23,8 @@ export function createShotPlayer({ hero, onShotChange }: PlayerOptions) {
   let isVisible = true;
   let videosEnabled = false;
   let isHoldingFirstFrame = false;
+  let isHeld = false;
+  let isResting = false;
 
   /** Snimka se počinje skidati tek kad zatreba, da posjetitelj ne plaća promet za kadrove koje neće vidjeti. */
   const assignSource = (video: HTMLVideoElement) => {
@@ -40,9 +42,10 @@ export function createShotPlayer({ hero, onShotChange }: PlayerOptions) {
 
   const setPaused = (paused: boolean) => hero.classList.toggle('is-paused', paused);
   const next = () => goTo((index + 1) % videos.length);
+  const advance = () => (isHeld ? replay() : next());
 
   function play(video: HTMLVideoElement) {
-    if (!video.src || isHoldingFirstFrame) return; // izvori se postavljaju tek nakon učitavanja stranice
+    if (!video.src || isHoldingFirstFrame || isResting) return; // izvori se postavljaju tek nakon učitavanja stranice
     video.muted = true;
     video.defaultPlaybackRate = PLAYBACK_RATE;
     video.playbackRate = PLAYBACK_RATE;
@@ -54,8 +57,13 @@ export function createShotPlayer({ hero, onShotChange }: PlayerOptions) {
         return;
       }
       clearTimeout(fallback);
-      fallback = setTimeout(next, FALLBACK_MS);
+      fallback = setTimeout(advance, FALLBACK_MS);
     });
+  }
+
+  function replay() {
+    videos[index].currentTime = 0;
+    play(videos[index]);
   }
 
   function restartBar(segment: HTMLElement) {
@@ -132,7 +140,7 @@ export function createShotPlayer({ hero, onShotChange }: PlayerOptions) {
 
   videos.forEach((video, position) => {
     video.addEventListener('ended', () => {
-      if (position === index) next();
+      if (position === index) advance();
     });
     video.addEventListener('loadedmetadata', () => {
       if (position === index) syncBarDuration(video);
@@ -167,6 +175,36 @@ export function createShotPlayer({ hero, onShotChange }: PlayerOptions) {
 
   return {
     loadVideos,
+    get video() {
+      return videos[index];
+    },
+    get name() {
+      return videos[index].dataset.video ?? '';
+    },
+    get landmark() {
+      return videos[index].dataset.landmark;
+    },
+    /** Zadrži trenutni kadar: dok traje prijelaz u galeriju, snimka se ponavlja umjesto da dođe sljedeća. */
+    hold(held: boolean) {
+      isHeld = held;
+      hero.classList.remove('is-cut');
+    },
+    /** Dok se gleda galerija, početna snimka stoji. */
+    rest(resting: boolean) {
+      isResting = resting;
+      if (resting) videos[index].pause();
+      else if (isVisible) play(videos[index]);
+    },
+    /** Bez pretapanja prijeđi na zadani kadar i trenutak. Vraća false ako takve snimke nema. */
+    show(name: string, time: number) {
+      const found = videos.findIndex((video) => video.dataset.video === name);
+      if (found < 0 || !videosEnabled) return false;
+      hero.classList.add('is-cut');
+      if (found !== index) goTo(found);
+      videos[found].currentTime = time;
+      play(videos[found]);
+      return true;
+    },
     setVisible(visible: boolean) {
       isVisible = visible;
       setPaused(!visible);

@@ -1,0 +1,9 @@
+---
+import { ui, type Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+---
+
+<button type="button" class="menu-button" data-menu-open aria-haspopup="dialog">{ui[Astro.props.lang].menu.open}</button>

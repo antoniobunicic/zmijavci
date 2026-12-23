@@ -1,0 +1,41 @@
+---
+import '../../styles/components/site-intro.css';
+import { Picture } from 'astro:assets';
+import most from '../../assets/images/zmijavacki-most.webp';
+import kriz from '../../assets/images/kriz.webp';
+import crkva from '../../assets/images/crkva-svih-svetih.webp';
+import stecci from '../../assets/images/stecci-brizine.webp';
+import advent from '../../assets/images/advent.webp';
+
+// Kadrovi koji promaknu prije bazilike. Ritam u site-intro.css računa s točno pet slika.
+const shots = [most, kriz, crkva, stecci, advent];
+---
+
+<!--
+  Zavjesa uvodne animacije. Bez klase has-intro na <html> (vidi scripts/intro-gate.js) nije
+  prikazana, a slike se tada ni ne skidaju jer su lijene.
+-->
+<div class="site-intro" data-site-intro aria-hidden="true">
+  <div class="site-intro__brand">
+    <span class="site-intro__logo"></span>
+    <span class="site-intro__name">Zmijavci</span>
+  </div>
+  <div class="site-intro__frame">
+    {
+      shots.map((shot) => (
+        <Picture
+          src={shot}
+          alt=""
+          formats={['avif']}
+          fallbackFormat="webp"
+          widths={[400, 700]}
+          sizes="(max-width: 640px) 200px, 340px"
+          loading="lazy"
+          decoding="async"
+        />
+      ))
+    }
+  </div>
+</div>
+
+<script src="../../scripts/intro.ts"></script>

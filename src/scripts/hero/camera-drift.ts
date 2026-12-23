@@ -37,6 +37,7 @@ export function createCameraDrift(hero: HTMLElement, layer: HTMLElement) {
   let pointer = { x: 0, y: 0 };
   let frame: number | null = null;
   let lastFrameTime: number | null = null;
+  let strength = 1;
 
   hero.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
@@ -59,14 +60,18 @@ export function createCameraDrift(hero: HTMLElement, layer: HTMLElement) {
     dampTowards(horizontal, clamp(pointer.x + wave.x), step);
     dampTowards(vertical, clamp(pointer.y + wave.y), step);
 
-    const translateX = (-horizontal.position * RANGE).toFixed(3);
-    const translateY = (-vertical.position * RANGE * 0.8).toFixed(3);
-    const rotate = (horizontal.position * 0.3).toFixed(3);
+    const translateX = (-horizontal.position * RANGE * strength).toFixed(3);
+    const translateY = (-vertical.position * RANGE * 0.8 * strength).toFixed(3);
+    const rotate = (horizontal.position * 0.3 * strength).toFixed(3);
     layer.style.transform = `translate3d(${translateX}%, ${translateY}%, 0) rotate(${rotate}deg)`;
     frame = requestAnimationFrame(tick);
   };
 
   return {
+    /** 0 = kadar miruje; prijelaz u galeriju tako dovede snimku točno na mjesto fotografije. */
+    setStrength(value: number) {
+      strength = value;
+    },
     start() {
       if (!reduceMotion && frame === null) frame = requestAnimationFrame(tick);
     },

@@ -1,0 +1,66 @@
+---
+import '../../styles/components/landmark-wall.css';
+import ResponsiveImage from '../ui/ResponsiveImage.astro';
+import { introCopy } from '../../data/intro';
+import { landmarkPath, sectionId } from '../../i18n/routes';
+import type { Lang } from '../../i18n/ui';
+import type { Landmark } from '../../lib/content';
+
+interface Props {
+  lang: Lang;
+  landmarks: Landmark[];
+}
+
+const { lang, landmarks } = Astro.props;
+const copy = introCopy[lang];
+const withPhoto = landmarks.filter(({ data }) => data.image);
+const withoutPhoto = landmarks.filter(({ data }) => !data.image);
+---
+
+<div class="wall-track" id={sectionId('landmarks', lang)}>
+  <div class="wall" data-wall>
+    <h2 class="visually-hidden">{copy.landmarksTitle}</h2>
+    <!-- Bez skripte ovo je običan red koji se lista prstom; skripta ga savije u zid oko posjetitelja. -->
+    <ul class="wall__room" data-wall-room>
+      {
+        withPhoto.map(({ id, data }) => {
+          const href = landmarkPath(data.slugs, lang);
+          return (
+            <li class="wall__place" data-wall-place data-landmark={id}>
+              <figure class="wall__photo" data-vt-photo={href}>
+                <ResponsiveImage
+                  src={data.image!}
+                  alt={data[lang].imageAlt ?? ''}
+                  focus={data.imageFocus}
+                  widths={[700, 1100, 1600]}
+                  sizes="(max-width: 760px) 120vw, 75vw"
+                />
+              </figure>
+              <div class="wall__text">
+                <h3><a href={href}>{data[lang].name}</a></h3>
+                <p>{data[lang].summary}</p>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+    <div class="wall__nav">
+      <button type="button" data-wall-prev aria-label={copy.previous}>←</button>
+      <button type="button" data-wall-next aria-label={copy.next}>→</button>
+    </div>
+    <!-- Mjesta koja još nemaju fotografiju; čim je dobiju, sama prijeđu na zid. -->
+    {
+      withoutPhoto.length > 0 && (
+        <p class="container wall__more">
+          {copy.alsoSee}{' '}
+          {withoutPhoto.map(({ data }, index) => (
+            <>{index > 0 && ', '}<a href={landmarkPath(data.slugs, lang)}>{data[lang].name}</a></>
+          ))}
+        </p>
+      )
+    }
+  </div>
+</div>
+
+<script src="../../scripts/landmark-wall.ts"></script>

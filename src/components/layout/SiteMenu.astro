@@ -1,0 +1,39 @@
+---
+import '../../styles/components/site-menu.css';
+import outline from '../../assets/images/obris-zmijavci.svg';
+import { navItems } from '../../i18n/routes';
+import { ui, type Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  onHome: boolean;
+  alternatePath?: string;
+}
+
+const { lang, onHome, alternatePath } = Astro.props;
+const { menu, otherLanguage } = ui[lang];
+---
+
+<!-- Izbornik preko cijelog zaslona, za mobitele i tablete. -->
+<dialog class="site-menu" data-menu aria-label={menu.open}>
+  <img class="site-menu__map" src={outline.src} alt="" width={outline.width} height={outline.height} loading="lazy" />
+  <button type="button" class="menu-button site-menu__close" data-menu-close>{menu.close}</button>
+  <nav aria-label={menu.open}>
+    {
+      navItems(lang, onHome).map(({ label, href }) => (
+        <a href={href} class="link-plain">
+          <span>{label}</span>
+        </a>
+      ))
+    }
+  </nav>
+  {
+    alternatePath && (
+      <a href={alternatePath} lang={otherLanguage.code} hreflang={otherLanguage.code} class="site-menu__lang link-plain">
+        {otherLanguage.name}
+      </a>
+    )
+  }
+</dialog>
+
+<script src="../../scripts/site-menu.ts"></script>

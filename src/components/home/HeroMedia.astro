@@ -17,31 +17,38 @@ const avifSet = `${avif1280.src} 1280w, ${avif1920.src} 1920w, ${avif2560.src} 2
 const webpSet = `${webp1280.src} 1280w, ${webp1920.src} 1920w`;
 ---
 
-<div class="hero__layer" data-hero-layer>
-  <picture>
-    <source type="image/avif" srcset={avifSet} sizes={SIZES} />
-    <img
-      class="hero__poster"
-      src={webp1920.src}
-      srcset={webpSet}
-      sizes={SIZES}
-      width={webp1920.width}
-      height={webp1920.height}
-      alt={heroCopy[lang].posterAlt}
-      fetchpriority="high"
-      decoding="async"
-    />
-  </picture>
-  {
-    heroShots.map((shot, index) => (
-      <video
-        class:list={['hero__video', { 'is-active': index === 0 }]}
-        data-video={shot.video}
-        muted
-        playsinline
-        preload="none"
-        aria-hidden="true"
-      />
-    ))
-  }
+<!-- Okvir i zum pomiče prijelaz u galeriju (scripts/passage.ts), a sloj sa snimkom kamera. -->
+<div class="hero__frame" data-hero-frame>
+  <div class="hero__zoom" data-hero-zoom>
+    <div class="hero__layer" data-hero-layer>
+      <picture>
+        <source type="image/avif" srcset={avifSet} sizes={SIZES} />
+        <img
+          class="hero__poster"
+          src={webp1920.src}
+          srcset={webpSet}
+          sizes={SIZES}
+          width={webp1920.width}
+          height={webp1920.height}
+          alt={heroCopy[lang].posterAlt}
+          fetchpriority="high"
+          decoding="async"
+        />
+      </picture>
+      {
+        heroShots.map((shot, index) => (
+          <video
+            class:list={['hero__video', { 'is-active': index === 0 }]}
+            data-video={shot.video}
+            data-landmark={shot.landmark}
+            muted
+            playsinline
+            preload="none"
+            aria-hidden="true"
+          />
+        ))
+      }
+    </div>
+  </div>
+  <div class="hero__scrim" aria-hidden="true"></div>
 </div>

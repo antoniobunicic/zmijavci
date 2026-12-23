@@ -1,0 +1,33 @@
+---
+import '../../styles/components/site-dock.css';
+import { Image } from 'astro:assets';
+import MenuButton from './MenuButton.astro';
+import logo from '../../assets/images/logo-white.png';
+import { navItems } from '../../i18n/routes';
+import { ui, type Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<!-- Navigacija naslovnice nakon heroa: pojavi se kad posjetitelj krene prema gore. -->
+<div class="dock" data-dock>
+  <a href="#" class="dock__home link-plain" aria-label={ui[lang].footer.backToTop}>
+    <Image src={logo} alt="" width={20} height={28} densities={[1, 2]} />
+  </a>
+  <nav class="dock__nav" aria-label={ui[lang].menu.quick}>
+    {
+      navItems(lang, true).map(({ label, href, anchor }) => (
+        <a href={href} class="link-plain" data-dock-link={anchor}>
+          {label}
+        </a>
+      ))
+    }
+  </nav>
+  <MenuButton lang={lang} />
+</div>
+
+<script src="../../scripts/site-dock.ts"></script>
