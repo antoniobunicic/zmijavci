@@ -1,5 +1,5 @@
 .hero {
-  position: relative; height: 100vh; height: 100dvh;
+  position: relative; height: 100vh; height: 100lvh;
   overflow: hidden; background: #0B0E12; color: var(--white); touch-action: pan-y;
 }
 .hero__layer {
@@ -22,7 +22,7 @@
 
 .hero__footer {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
-  display: flex; justify-content: flex-end; padding: 0 var(--gutter) 40px;
+  display: flex; justify-content: flex-end; padding: 0 var(--gutter) calc(40px + var(--toolbar));
 }
 .hero__location { display: flex; align-items: flex-end; gap: 26px; }
 .hero__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; padding-bottom: 4px; text-align: right; }
@@ -60,7 +60,7 @@
 
 @media (max-width: 640px) {
   .hero { height: 75vh; height: 75svh; }
-  .hero__footer { padding-bottom: 28px; }
+  .hero__footer { padding-bottom: 28px; } /* ovdje je hero niži od zaslona */
   .hero__location { gap: 12px; }
   .hero__map, .hero__map img { height: 136px; }
   .hero__place { font-size: 22px; }

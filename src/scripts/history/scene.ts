@@ -92,7 +92,8 @@ async function drawYear(text: string) {
   return createImageBitmap(canvas);
 }
 
-export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[], years: string[]) {
+/** Prizor se slaže prema vidljivom dijelu (`frame`), a platno ide i ispod trake preglednika. */
+export function createScene(canvas: HTMLCanvasElement, frame: HTMLElement, sources: PictureSource[], years: string[]) {
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: false, powerPreference: 'high-performance' });
   if (!context) throw new Error('WebGL2');
   const gl = context;
@@ -121,6 +122,8 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   let isLost = false;
   let ratio = 1;
   let quality = 1;
+  let shown = 1; // udio platna iznad trake preglednika
+  let edge = '';
   let matrix: Float32Array = new Float32Array(16);
   let lastPosition = 0;
   let speed = 0;
@@ -177,6 +180,7 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
   function resize() {
     const { clientWidth, clientHeight } = canvas;
     isNarrow = window.matchMedia('(max-aspect-ratio: 5/4)').matches; // isti uvjet kao u time-flight.css
+    shown = Math.min(1, frame.clientHeight / clientHeight || 1);
     ratio = Math.min(window.devicePixelRatio, isNarrow ? 2 : 1.75) * quality;
     canvas.width = Math.round(clientWidth * ratio);
     canvas.height = Math.round(clientHeight * ratio);
@@ -239,11 +243,16 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     const yaw = (heading * 0.35 + look[0] * 0.02) * gaze - aside;
     const pitch = (1 - gaze) * (Math.PI / 2) + look[1] * 0.01;
     const roll = clamp(heading * speed * 0.05, -0.05, 0.05);
-    const lens = tanHalf();
+    const lens = tanHalf() / shown;
     matrix = multiply(perspective(lens, aspect, 0.1, 90), viewMatrix(camera, yaw, pitch, roll * gaze));
+    for (let column = 0; column < 4; column++) matrix[column * 4 + 1] += (1 - shown) * matrix[column * 4 + 3];
 
     const colours = skyAt(position);
-    const horizon: [number, number] = [0.5 + (heading * 0.65) / (2 * lens * aspect), (isNarrow ? 0.62 : 0.52) + Math.min(4, Math.tan(Math.min(pitch, 1.5)) / (2 * lens))];
+    const horizon: [number, number] = [0.5 + (heading * 0.65) / (2 * lens * aspect), 1 - shown + shown * ((isNarrow ? 0.62 : 0.52) + Math.min(4, Math.tan(Math.min(pitch, 1.5)) / (2 * tanHalf())))];
+    // Isti račun kao skyColour() u shaders.ts, za sredinu gornjeg ruba.
+    const distance = ((0.5 - horizon[0]) * aspect) ** 2 + ((1 - horizon[1]) * 1.15) ** 2;
+    const glow = 0.34 * Math.exp(-distance * 7) + 0.16 * Math.exp(-distance * 1.6);
+    edge = `rgb(${colours[0].map((value, i) => Math.round(255 * (value + colours[2][i] * glow) ** (1 / 2.2))).join(', ')})`;
     const setSky = (uniforms: Record<string, WebGLUniformLocation>) => {
       gl.uniform3fv(uniforms.u_top, colours[0]);
       gl.uniform3fv(uniforms.u_bottom, colours[1]);
@@ -350,6 +359,7 @@ export function createScene(canvas: HTMLCanvasElement, sources: PictureSource[],
     render,
     resize,
     cornerOf,
+    edgeColour: () => edge,
     isLost: () => isLost,
     lowerQuality() {
       if (quality <= 0.6) return;

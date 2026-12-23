@@ -34,13 +34,13 @@
 .flight__summary { margin: 20px 0 14px; max-width: 42ch; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.6; text-wrap: pretty; }
 
 /* Let: pozornica stoji, a scroll vodi kameru. */
-.is-flying .flight__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.is-flying .flight__stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .is-flying .flight__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .6s ease; }
 .is-flying.is-started .flight__canvas { opacity: 1; }
-.is-flying .flight__panels { position: absolute; inset: 0; pointer-events: none; }
+.is-flying .flight__panels { position: absolute; inset: 0 0 var(--toolbar); pointer-events: none; }
 .is-flying .flight__panel { position: absolute; inset: 0; display: block; min-height: 0; padding: 0; }
 .is-flying .flight__panel::after {
-  content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .5s ease;
+  content: ""; position: absolute; inset: 0 0 calc(-1 * var(--toolbar)); z-index: 0; opacity: 0; transition: opacity .5s ease;
   background: linear-gradient(90deg, rgba(8, 11, 17, .72), rgba(8, 11, 17, .5) 30%, rgba(8, 11, 17, 0) 56%);
 }
 .is-flying .flight__panel--right::after { background: linear-gradient(270deg, rgba(8, 11, 17, .72), rgba(8, 11, 17, .5) 30%, rgba(8, 11, 17, 0) 56%); }
@@ -78,10 +78,17 @@
 .is-flying .flight__hint { display: block; font-size: 28px; line-height: 1; animation: flight-hint 2.2s var(--ease-out) infinite; }
 @keyframes flight-hint { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
 
+/* Na mobitelu se vrh scene pretopi u boju iza statusne trake; boju postavlja skripta. */
+@media (pointer: coarse) {
+  .is-flying .flight__stage::before {
+    content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 90px; pointer-events: none;
+    background: linear-gradient(180deg, var(--edge, transparent), transparent);
+  }
+}
 /* Podloga pod vremenskom crtom i, samo u kutu, pod gumbom izbornika. */
 .is-flying .flight__stage::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity .4s ease;
-  background: linear-gradient(0deg, rgba(8, 11, 17, .74), rgba(8, 11, 17, 0) 21%), radial-gradient(ellipse 340px 190px at 70px 36px, rgba(8, 11, 17, .66), rgba(8, 11, 17, 0));
+  background: linear-gradient(0deg, rgba(8, 11, 17, .74) var(--toolbar), rgba(8, 11, 17, 0) calc(21% + var(--toolbar))), radial-gradient(ellipse 340px 190px at 70px 36px, rgba(8, 11, 17, .66), rgba(8, 11, 17, 0));
 }
 .is-above .flight__stage::after, .is-flying:not(.is-started) .flight__stage::after { opacity: 0; }
 .is-flying .flight__panels { z-index: 1; }
@@ -96,7 +103,7 @@
 }
 
 .is-flying .flight__timeline {
-  display: block; position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 2.6vh, 28px);
+  display: block; position: absolute; z-index: 3; left: var(--gutter); right: var(--gutter); bottom: calc(clamp(14px, 2.6vh, 28px) + var(--toolbar));
 }
 /* Oznake dobiju svoja mjesta tek iz skripte. */
 .is-flying:not(.is-started) .flight__timeline { visibility: hidden; }

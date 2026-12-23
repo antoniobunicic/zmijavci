@@ -6,7 +6,7 @@
 @media (max-width: 960px) { .menu-button { display: inline-flex; } }
 
 .site-menu {
-  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 28px var(--gutter);
+  width: 100%; max-width: none; height: 100lvh; max-height: none; margin: 0; padding: 28px var(--gutter) calc(28px + var(--toolbar));
   border: 0; background: var(--night); color: var(--white); overflow: hidden auto;
 }
 .site-menu[open] { display: flex; flex-direction: column; animation: menu-in .5s var(--ease-out); }

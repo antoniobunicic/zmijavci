@@ -11,12 +11,11 @@
 */
 
 :root {
-  --intro-hero-h: 100dvh; /* visina hero sekcije, vidi hero.css */
+  --intro-hero-h: 100lvh; /* visina hero sekcije, vidi hero.css */
   --intro-w: min(clamp(200px, 26vw, 340px), calc(var(--intro-hero-h) * .5));
   --intro-h: calc(var(--intro-w) * 1.3);
   --intro-top: calc(var(--intro-hero-h) / 2 - var(--intro-h) / 2);
   --intro-side: calc(50% - var(--intro-w) / 2);
-  --intro-radius: 6px;
 
   --intro-shots-at: 1.15s; /* okvir se otvara s prvom znamenitosti */
   --intro-cuts-at: 1.6s; /* odavde se kadrovi izmjenjuju */
@@ -74,7 +73,7 @@
 .site-intro__frame {
   position: absolute; top: var(--intro-top); left: var(--intro-side);
   width: var(--intro-w); height: var(--intro-h);
-  overflow: hidden; border-radius: var(--intro-radius); background: #151A22;
+  overflow: hidden; background: #151A22;
   animation:
     intro-open .5s var(--intro-ease) var(--intro-shots-at) both,
     intro-hide 1ms var(--intro-expand-at) both;
@@ -160,14 +159,14 @@
 @keyframes intro-brand-out { to { opacity: 0; scale: .9; filter: blur(8px); } }
 
 @keyframes intro-open {
-  from { clip-path: inset(50% 50% round var(--intro-radius)); }
-  to { clip-path: inset(0 round var(--intro-radius)); }
+  from { clip-path: inset(50% 50%); }
+  to { clip-path: inset(0); }
 }
 @keyframes intro-settle { from { scale: 1.16; } }
 
 @keyframes intro-expand {
-  from { clip-path: inset(var(--intro-top) var(--intro-side) round var(--intro-radius)); }
-  to { clip-path: inset(0 round 0); }
+  from { clip-path: inset(var(--intro-top) var(--intro-side)); }
+  to { clip-path: inset(0); }
 }
 @keyframes intro-zoom { from { scale: 1.3; } }
 

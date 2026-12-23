@@ -1,0 +1,10 @@
+.brand { justify-self: start; display: flex; align-items: center; gap: 14px; }
+.brand__mark { height: 44px; width: auto; }
+.brand__word {
+  display: flex; flex-direction: column; line-height: 1;
+  font-family: var(--font-display); text-transform: uppercase;
+}
+.brand__name { font-size: 23px; font-weight: 600; letter-spacing: .07em; }
+/* Razmak slova podešen da drugi red bude točno širok kao ZMIJAVCI iznad. */
+.brand__sub { margin-top: 5px; font-size: 9px; font-weight: 500; letter-spacing: .247em; opacity: .85; white-space: nowrap; }
+.brand__sub:lang(en) { font-size: 10px; letter-spacing: .371em; } /* „TRAVEL GUIDE” je kraći */

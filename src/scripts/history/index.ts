@@ -17,6 +17,9 @@ if (root && !prefersStill) start(root);
 /** Bez WebGL-a ili animacija ostaje obična stranica sa slikama i istim tekstom. */
 function start(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>('[data-flight-canvas]')!;
+  const visible = root.querySelector<HTMLElement>('.flight__panels')!; // dio pozornice iznad trake preglednika
+  const themeColour = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const plainColour = themeColour?.content ?? '';
   const panels = [...root.querySelectorAll<HTMLElement>('[data-flight-panel]')];
   const ticks = [...root.querySelectorAll<HTMLAnchorElement>('[data-flight-tick]')];
   const figures = [...root.querySelectorAll<HTMLElement>('[data-picture]')];
@@ -45,7 +48,7 @@ function start(root: HTMLElement) {
 
   let scene: ReturnType<typeof createScene>;
   try {
-    scene = createScene(canvas, sources, panels.slice(1).map((panel) => panel.dataset.sign!));
+    scene = createScene(canvas, visible, sources, panels.slice(1).map((panel) => panel.dataset.sign!));
   } catch {
     root.classList.remove('is-flying');
     return;
@@ -59,6 +62,8 @@ function start(root: HTMLElement) {
   let lastTime = 0;
   let slowFrames = 0;
   let writtenYear = '';
+  let writtenEdge = '';
+  let edgeTime = 0;
   let tickPlaces: number[] = [];
   const pointer: [number, number] = [0, 0];
   const look: [number, number] = [0, 0];
@@ -89,7 +94,7 @@ function start(root: HTMLElement) {
 
   function measure() {
     placeTicks();
-    root.style.setProperty('height', `${(allScreens + 1) * 100}svh`);
+    root.style.setProperty('height', `calc((100lvh - var(--toolbar)) * ${allScreens + 1})`);
     top = root.getBoundingClientRect().top + window.scrollY;
     travel = Math.max(1, root.offsetHeight - canvas.clientHeight);
     scene.resize();
@@ -167,12 +172,21 @@ function start(root: HTMLElement) {
       if (!element) continue;
       const corner = scene.cornerOf(key);
       const reach = corner ? clamp((corner.depth - 3.6) / 1.2) * clamp((9.6 - corner.depth) / 1.2) : 0;
-      const isInside = corner && corner.x > 8 && corner.x < canvas.clientWidth - 120 && corner.y < canvas.clientHeight - 120;
+      const isInside = corner && corner.x > 8 && corner.x < canvas.clientWidth - 120 && corner.y < visible.clientHeight - 120;
       const opacity = isInside ? reach : 0;
       element.style.setProperty('opacity', opacity.toFixed(3));
       element.style.setProperty('visibility', opacity > 0.01 ? 'visible' : 'hidden');
       if (corner && opacity > 0) element.style.setProperty('transform', `translate3d(${corner.x.toFixed(1)}px, ${(corner.y + 12).toFixed(1)}px, 0)`);
     }
+  }
+
+  /** Statusna traka i rub preko kojeg se stranica povuče dobiju boju neba s vrha scene. */
+  function paintEdge(colour: string) {
+    if (colour === writtenEdge) return;
+    writtenEdge = colour;
+    root.style.setProperty('--edge', colour);
+    document.documentElement.style.setProperty('background-color', colour);
+    if (themeColour) themeColour.content = colour || plainColour;
   }
 
   function tick(time: number) {
@@ -186,6 +200,10 @@ function start(root: HTMLElement) {
     scene.render(easeStops(position), time / 1000, step, [look[0] * freedom, look[1] * freedom]);
     updateInterface(position);
     placeCaptions();
+    if (time - edgeTime > 120) {
+      edgeTime = time;
+      paintEdge(scene.edgeColour());
+    }
 
     // Slabiji uređaj dobiva nižu rezoluciju, a ne zastajkivanje.
     slowFrames = elapsed > SLOW_FRAME && elapsed < 0.2 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
@@ -198,6 +216,7 @@ function start(root: HTMLElement) {
   }
 
   function leave() {
+    paintEdge('');
     root.classList.remove('is-flying', 'is-above');
     root.style.removeProperty('height');
     panels.forEach((panel) => (panel.inert = false));
@@ -213,6 +232,7 @@ function start(root: HTMLElement) {
     cancelAnimationFrame(frame);
     lastTime = 0;
     if (entry.isIntersecting && !scene.isLost()) frame = requestAnimationFrame(tick);
+    else paintEdge('');
   }).observe(root);
 
   let width = window.innerWidth;

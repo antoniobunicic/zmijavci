@@ -1,6 +1,6 @@
 /*
  * Zakrivljeni zid fotografija. Posjetitelj stoji u središtu kruga, a zid se okreće povlačenjem,
- * strelicama ili klikom na susjednu fotografiju. Scroll stranice ostaje običan.
+ * vodoravnim scrollom ili klikom na susjednu fotografiju. Okomiti scroll stranice ostaje običan.
  */
 const ANGLE = 36; // stupnjeva po fotografiji
 const HIDDEN_FROM = 2.1; // dalje od ovoga fotografija je iza posjetitelja
@@ -8,6 +8,8 @@ const STIFFNESS = 70;
 const DAMPING = 15;
 const FLING = 0.22; // koliko zamah nosi dalje, u sekundama
 const DRAG_START = 6; // px prije nego što klik postane povlačenje
+const WHEEL_END = 110; // ms bez pomaka nakon kojih zid sjedne na fotografiju
+const WHEEL_REACH = 0.35; // toliko prije pola puta vodoravni scroll već prelazi na sljedeću
 const ENTRANCE = 1.5; // fotografija za koliko se zid okrene pri prvom ulasku
 
 function initWall(wall: HTMLElement, room: HTMLElement) {
@@ -23,6 +25,9 @@ function initWall(wall: HTMLElement, room: HTMLElement) {
   let lastTime = 0;
   let current = -1;
   let drag: { x: number; from: number; moved: boolean; lastX: number; lastTime: number; speed: number } | null = null;
+
+  let wheel: { from: number; timer: number } | null = null;
+  const isHeld = () => Boolean(drag?.moved || wheel);
 
   const indexOf = (value: number) => ((Math.round(value) % total) + total) % total;
 
@@ -51,11 +56,11 @@ function initWall(wall: HTMLElement, room: HTMLElement) {
   function tick(time: number) {
     const step = Math.min((time - (lastTime || time - 16)) / 1000, 0.033);
     lastTime = time;
-    if (!drag?.moved) {
+    if (!isHeld()) {
       velocity += ((target - position) * STIFFNESS - velocity * DAMPING) * step;
       position += velocity * step;
     }
-    const isSettled = !drag?.moved && Math.abs(target - position) < 0.0005 && Math.abs(velocity) < 0.002;
+    const isSettled = !isHeld() && Math.abs(target - position) < 0.0005 && Math.abs(velocity) < 0.002;
     if (isSettled) {
       position = target;
       velocity = 0;
@@ -79,6 +84,7 @@ function initWall(wall: HTMLElement, room: HTMLElement) {
 
   room.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
+    dropWheel();
     drag = { x: event.clientX, from: position, moved: false, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
   });
   window.addEventListener('pointermove', (event) => {
@@ -117,6 +123,32 @@ function initWall(wall: HTMLElement, room: HTMLElement) {
   };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
+  function dropWheel() {
+    if (wheel) clearTimeout(wheel.timer);
+    wheel = null;
+  }
+  room.addEventListener(
+    'wheel',
+    (event) => {
+      // Okomiti pomak uvijek pripada stranici; zid čeka i dok se tek slaže (scripts/passage.ts).
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || drag || wall.classList.contains('is-forming')) return;
+      event.preventDefault(); // inače bi preglednik otvorio prethodnu stranicu
+      if (wheel) clearTimeout(wheel.timer);
+      else {
+        wheel = { from: position, timer: 0 };
+        onTurn?.(indexOf(target));
+      }
+      const { from } = wheel;
+      position += (event.deltaX * (event.deltaMode ? 16 : 1)) / photos[0].offsetWidth;
+      velocity = 0;
+      wheel.timer = window.setTimeout(() => {
+        wheel = null;
+        turnTo(Math.round(position + Math.sign(position - from) * WHEEL_REACH));
+      }, WHEEL_END);
+      animate();
+    },
+    { passive: false },
+  );
   room.addEventListener('dragstart', (event) => event.preventDefault());
 
   photos.forEach((photo, index) =>
@@ -168,6 +200,7 @@ function initWall(wall: HTMLElement, room: HTMLElement) {
     /** Započeto okretanje završi na najbližoj fotografiji. */
     settle() {
       drag = null;
+      dropWheel();
       room.classList.remove('is-dragging');
       turnTo(Math.round(target));
     },

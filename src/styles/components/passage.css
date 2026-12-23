@@ -7,13 +7,14 @@
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   html:root {
-    --hero-h: 100dvh;
+    --hero-h: 100lvh;
     --passage: 100svh; /* koliko se scrolla dok snimka ne sjedne na zid */
-    --intro-hero-h: 100dvh; /* uvodna animacija mora znati da je hero i na mobitelu cijeli zaslon */
+    --intro-hero-h: 100lvh; /* uvodna animacija mora znati da je hero i na mobitelu cijeli zaslon */
   }
 
   .hero-track::after, .wall-track::after { content: ""; display: block; height: var(--passage); }
   .hero-track .hero { position: sticky; top: 0; z-index: 1; height: var(--hero-h); }
+  .hero-track .hero__footer { padding-bottom: calc(clamp(28px, 4vw, 40px) + var(--toolbar)); }
   .hero__frame { overflow: hidden; transition: opacity .3s ease; }
   .hero__frame.is-away { opacity: 0; }
   .hero__frame.is-instant { transition: none; }
@@ -34,9 +35,9 @@
   .wall-track .wall__room { margin-top: var(--room-top); }
   .wall-track .wall .wall__nav { margin-top: var(--room-top); }
   .wall.is-waiting .wall__photo { visibility: hidden; }
-  .wall.is-forming .wall__photo, .wall.is-forming .wall__nav button { pointer-events: none; }
-  .wall__nav, .wall__more { transition: opacity .4s; }
-  .wall.is-forming .wall__nav, .wall.is-forming .wall__more { opacity: 0; }
+  .wall.is-forming .wall__photo { pointer-events: none; }
+  .wall__nav { transition: opacity .4s; }
+  .wall.is-forming .wall__nav { opacity: 0; }
   .wall.is-forming .is-current .wall__text { opacity: 0; translate: 0 24px; pointer-events: none; transition: opacity .2s, translate 0s .2s; }
 
   /* Snimka na zidu stoji točno kao fotografija ispod nje, pa se s njom i okreće. */

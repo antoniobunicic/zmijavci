@@ -21,7 +21,7 @@
 
 /* Cijela fotografija preko ekrana */
 .lightbox {
-  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: clamp(16px, 3vw, 40px);
+  width: 100vw; height: 100lvh; max-width: none; max-height: none; margin: 0; padding: clamp(16px, 3vw, 40px); padding-bottom: calc(clamp(16px, 3vw, 40px) + var(--toolbar));
   border: 0; background: rgba(8, 10, 23, .98);
 }
 .lightbox[open] { display: flex; align-items: center; justify-content: center; }
