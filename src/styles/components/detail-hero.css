@@ -5,6 +5,9 @@
   color: var(--on-dark);
   padding: calc(clamp(40px, 5vw, 72px) + 100px) var(--gutter) 0;
 }
+/* Ista boja i iza sata na mobitelu. */
+html:has(.event-hero) { background: #17305A; }
+html:has(.event-hero--snow) { background: #121733; }
 /* Pozadina: jako zamućena i potamnjena verzija naslovne fotografije. */
 .event-hero__bg {
   position: absolute; z-index: -1; top: 0; left: 0; right: 0; bottom: var(--overlap);

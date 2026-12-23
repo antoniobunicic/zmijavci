@@ -1,4 +1,5 @@
 ---
+import '../../styles/components/menu-lines.css';
 import '../../styles/components/floating-menu.css';
 import SiteMenu from '../layout/SiteMenu.astro';
 import { navItems } from '../../i18n/routes';
@@ -16,7 +17,7 @@ const open = ui[lang].menu.open;
 
 <!-- Umjesto navigacije preko slike: dvije crte s imenom stranice otvaraju izbornik preko cijelog zaslona. -->
 <button type="button" class="floating-menu" data-menu-open data-floating-menu aria-haspopup="dialog" aria-label={`${page}, ${open}`}>
-  <span class="floating-menu__lines" aria-hidden="true"></span>
+  <span class="menu-lines" aria-hidden="true"></span>
   <span class="floating-menu__label"><span>{page}</span><span>{open}</span></span>
 </button>
 <SiteMenu lang={lang} onHome={false} alternatePath={alternatePath} floating />

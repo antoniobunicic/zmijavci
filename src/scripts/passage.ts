@@ -16,6 +16,7 @@ const LANDS_AT = 0.92; // dio puta na kojem snimka sjedne na mjesto; ostatak je 
 const JOINED_AT = 0.86; // odavde je snimka dio zida: pojavi se tekst i zid se može okretati
 const PRIME_AT = 0.45; // ovdje ispod početne krene i snimka na zidu
 const UI_UNTIL = 0.22; // dokle nestanu izbornik i karta
+const HEADER_UNTIL = 0.06; // na iPhoneu zaglavlje nestane prije nego što dođe iza sata
 const LAYER = 1.1; // sloj sa snimkom je 5 % veći od kadra sa svake strane (hero.css)
 const PHOTO = 1.24; // slika na zidu šira je od svog okvira (landmark-wall.css)
 const RATIO = 16 / 9; // omjer svih snimki i postera
@@ -38,12 +39,14 @@ function initPassage({ root, player, camera }: Hero, wall: Wall) {
   const frame = root.querySelector<HTMLElement>('[data-hero-frame]')!;
   const inner = root.querySelector<HTMLElement>('[data-hero-zoom]')!;
   const scrim = root.querySelector<HTMLElement>('.hero__scrim')!;
-  const fading = root.querySelectorAll<HTMLElement>('.site-header, .hero__footer');
+  const header = root.querySelector<HTMLElement>('.site-header')!;
+  const footer = root.querySelector<HTMLElement>('.hero__footer')!;
   const films = createWallFilms(wall);
 
   let stage: 'hero' | 'between' | 'wall' = 'hero';
   let rest = { width: 1, height: 1, x: 0, y: 0 }; // srednja fotografija kad zid miruje
   let size = { width: 1, height: 1 };
+  let goesBehindClock = false;
   let isMatched = false; // snimka i srednja fotografija prikazuju isto mjesto
   let isPrimed = false; // snimka na zidu već teče ispod početne
   let change = 0; // broj zadnje promjene; starija čekanja više ne vrijede
@@ -51,6 +54,7 @@ function initPassage({ root, player, camera }: Hero, wall: Wall) {
   function measure() {
     const photo = wall.photos[0];
     size = { width: root.clientWidth, height: root.clientHeight };
+    goesBehindClock = parseFloat(getComputedStyle(root).getPropertyValue('--clock')) > 0;
     rest = {
       width: photo.offsetWidth,
       height: photo.offsetHeight,
@@ -167,6 +171,7 @@ function initPassage({ root, player, camera }: Hero, wall: Wall) {
   /* ---------- Slika prijelaza ---------- */
 
   function update(progress: number) {
+    root.classList.toggle('is-pinned', progress > 0);
     const path = clamp(progress / LANDS_AT);
     const amount = path * 0.45 + smoothstep(0, 1, path) * 0.55;
     // Omjer i kadar poklope se sa zidom malo prije kraja, pa se dalje smanjuju kao jedno.
@@ -198,8 +203,10 @@ function initPassage({ root, player, camera }: Hero, wall: Wall) {
         : '';
 
     const ui = 1 - smoothstep(0, UI_UNTIL, amount);
-    fading.forEach((element) => element.style.setProperty('opacity', ui === 1 ? '' : ui.toFixed(3)));
-    scrim.style.opacity = ui === 1 ? '' : ui.toFixed(3);
+    footer.style.opacity = scrim.style.opacity = ui === 1 ? '' : ui.toFixed(3);
+    if (goesBehindClock) track.style.setProperty('--backdrop', ui.toFixed(3));
+    const headerUi = goesBehindClock ? 1 - smoothstep(0, HEADER_UNTIL, amount) : ui;
+    header.style.opacity = headerUi === 1 ? '' : headerUi.toFixed(3);
     // Kadar koji nema svoju fotografiju na zidu (Advent) pretopi se u srednju još na putu.
     inner.style.opacity = isMatched || !amount ? '' : (1 - smoothstep(0.4, 0.8, amount)).toFixed(3);
     root.classList.toggle('is-inert', ui < 0.5);

@@ -12,9 +12,11 @@
 
 :root {
   --intro-hero-h: 100lvh; /* visina hero sekcije, vidi hero.css */
-  --intro-w: min(clamp(200px, 26vw, 340px), calc(var(--intro-hero-h) * .5));
+  --intro-mid: 50svh; /* sredina vidljivog dijela */
+  --intro-w: min(clamp(200px, 26vw, 340px), var(--intro-mid));
   --intro-h: calc(var(--intro-w) * 1.3);
-  --intro-top: calc(var(--intro-hero-h) / 2 - var(--intro-h) / 2);
+  --intro-top: calc(var(--intro-mid) - var(--intro-h) / 2);
+  --intro-bottom: calc(var(--intro-hero-h) - var(--intro-mid) - var(--intro-h) / 2);
   --intro-side: calc(50% - var(--intro-w) / 2);
 
   --intro-shots-at: 1.15s; /* okvir se otvara s prvom znamenitosti */
@@ -28,7 +30,7 @@
   --intro-out: cubic-bezier(.16, 1, .3, 1);
 }
 @media (max-width: 640px) {
-  :root { --intro-hero-h: 75svh; }
+  :root { --intro-hero-h: 75svh; --intro-mid: 37.5svh; }
 }
 
 /* ---------- Zavjesa ---------- */
@@ -50,7 +52,7 @@
 .intro-skip .site-intro * { animation-play-state: paused; }
 
 .site-intro__brand {
-  position: absolute; left: 50%; top: calc(var(--intro-hero-h) / 2); translate: -50% -50%;
+  position: absolute; left: 50%; top: var(--intro-mid); translate: -50% -50%;
   display: flex; flex-direction: column; align-items: center;
   animation: intro-brand-out .45s cubic-bezier(.7, 0, .84, 0) calc(var(--intro-shots-at) - .25s) both;
 }
@@ -165,7 +167,7 @@
 @keyframes intro-settle { from { scale: 1.16; } }
 
 @keyframes intro-expand {
-  from { clip-path: inset(var(--intro-top) var(--intro-side)); }
+  from { clip-path: inset(var(--intro-top) var(--intro-side) var(--intro-bottom)); }
   to { clip-path: inset(0); }
 }
 @keyframes intro-zoom { from { scale: 1.3; } }

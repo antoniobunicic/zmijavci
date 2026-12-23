@@ -13,6 +13,6 @@
 .site-header--overlay { position: absolute; color: var(--white); }
 
 @media (max-width: 960px) {
-  .site-nav { display: none; }
+  .site-nav, .site-header .lang { display: none; } /* jezik je na dnu izbornika */
   .site-header { grid-template-columns: 1fr auto; }
 }

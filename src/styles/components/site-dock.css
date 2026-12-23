@@ -14,5 +14,5 @@
 }
 .dock__nav a[aria-current] { background: var(--white); color: var(--ink); opacity: 1; }
 .dock :focus-visible { outline-color: var(--white); }
-.dock .menu-button { border: 0; padding: 0 14px; }
+.dock .menu-button { margin-right: 0; }
 @media (max-width: 960px) { .dock__nav { display: none; } }

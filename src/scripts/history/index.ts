@@ -4,6 +4,7 @@ import { createScene, type PictureSource } from './scene';
 
 const SMOOTHING = 0.14; // sekunde; koliko meko let prati scroll
 const SLOW_FRAME = 0.024;
+const FOLD_STEP = 120; // px; granica boja iza pozornice ne mora biti točna jer se ne vidi
 const SCREENS_PER_STOP = 1.25;
 const SCREENS_TO_LAND = 2.4; // od imena mjesta do brončanog doba
 const INTERLUDE = [0.24, 0.62]; // dio tog puta na kojem piše „Krenimo od početka”
@@ -64,6 +65,7 @@ function start(root: HTMLElement) {
   let writtenYear = '';
   let writtenEdge = '';
   let edgeTime = 0;
+  let writtenFold = -1;
   let tickPlaces: number[] = [];
   const pointer: [number, number] = [0, 0];
   const look: [number, number] = [0, 0];
@@ -94,7 +96,7 @@ function start(root: HTMLElement) {
 
   function measure() {
     placeTicks();
-    root.style.setProperty('height', `calc((100lvh - var(--toolbar)) * ${allScreens + 1})`);
+    root.style.setProperty('height', `${(allScreens + 1) * 100}svh`);
     top = root.getBoundingClientRect().top + window.scrollY;
     travel = Math.max(1, root.offsetHeight - canvas.clientHeight);
     scene.resize();
@@ -200,6 +202,11 @@ function start(root: HTMLElement) {
     scene.render(easeStops(position), time / 1000, step, [look[0] * freedom, look[1] * freedom]);
     updateInterface(position);
     placeCaptions();
+    const fold = Math.round((window.scrollY - root.offsetTop) / FOLD_STEP) * FOLD_STEP + window.innerHeight / 2;
+    if (fold !== writtenFold) {
+      writtenFold = fold;
+      root.style.setProperty('--fold', `${fold}px`);
+    }
     if (time - edgeTime > 120) {
       edgeTime = time;
       paintEdge(scene.edgeColour());

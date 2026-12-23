@@ -1,0 +1,10 @@
+/* Znak izbornika: dvije crte, a u otvorenom izborniku iste se crte prekriže u X. */
+.menu-lines { position: relative; width: 26px; height: 9px; }
+.menu-lines::before, .menu-lines::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px; background: currentColor; transition: translate .35s var(--ease-out);
+}
+.menu-lines::before { top: 0; }
+.menu-lines::after { bottom: 0; }
+.menu-lines--cross::before { translate: 0 3.5px; rotate: 45deg; animation: menu-cross .5s var(--ease-out) .1s backwards; }
+.menu-lines--cross::after { translate: 0 -3.5px; rotate: -45deg; animation: menu-cross .5s var(--ease-out) .1s backwards; }
+@keyframes menu-cross { from { translate: 0 0; rotate: 0deg; } }

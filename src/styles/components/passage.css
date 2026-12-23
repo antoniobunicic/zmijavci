@@ -7,14 +7,14 @@
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   html:root {
-    --hero-h: 100lvh;
+    --hero-h: calc(100lvh + var(--clock) + var(--under));
     --passage: 100svh; /* koliko se scrolla dok snimka ne sjedne na zid */
-    --intro-hero-h: 100lvh; /* uvodna animacija mora znati da je hero i na mobitelu cijeli zaslon */
+    --intro-hero-h: var(--hero-h); --intro-mid: 50svh; /* uvodna animacija mora znati da je hero i na mobitelu cijeli zaslon */
   }
 
   .hero-track::after, .wall-track::after { content: ""; display: block; height: var(--passage); }
-  .hero-track .hero { position: sticky; top: 0; z-index: 1; height: var(--hero-h); }
-  .hero-track .hero__footer { padding-bottom: calc(clamp(28px, 4vw, 40px) + var(--toolbar)); }
+  .hero-track .hero { position: sticky; top: calc(-1 * var(--clock)); z-index: 1; height: var(--hero-h); }
+  .hero-track .hero__footer { padding-bottom: calc(clamp(28px, 4vw, 40px) + var(--hero-h) - 100svh); }
   .hero__frame { overflow: hidden; transition: opacity .3s ease; }
   .hero__frame.is-away { opacity: 0; }
   .hero__frame.is-instant { transition: none; }
@@ -30,10 +30,32 @@
 
   .section.intro { margin-top: calc(-1 * (var(--hero-h) + var(--passage))); padding-top: 0; }
   .section.intro, .wall-track { scroll-margin-top: calc(-1 * var(--passage)); }
-  .wall-track .wall { --photo-w: min(54vw, 980px, 90svh); display: flow-root; position: sticky; top: 0; }
-  .wall-track .wall { --room-top: max(16px, calc((100svh - var(--room-h)) / 2)); }
+  .wall-track .wall { --photo-w: min(54vw, 980px, 90svh); display: flow-root; position: sticky; top: calc(-1 * var(--clock)); }
+  .wall-track .wall { --room-top: calc(max(16px, (100svh - var(--room-h)) / 2) + var(--clock)); }
   .wall-track .wall__room { margin-top: var(--room-top); }
   .wall-track .wall .wall__nav { margin-top: var(--room-top); }
+  @supports (-webkit-touch-callout: none) {
+    /* Prozirni višak visine leži preko sljedećeg odlomka, pa ne smije hvatati dodire. */
+    .wall-track .wall {
+      --tall: calc(100lvh + var(--clock) + var(--under));
+      min-height: var(--tall); margin-bottom: min(0px, var(--room-top) + var(--room-h) - var(--tall)); pointer-events: none;
+    }
+    .wall-track .wall__room { pointer-events: auto; }
+    /* Dok se ne krene scrollati, hero je običan sadržaj, pa ga Safari crta i ispod donje trake. */
+    .hero-track .hero:not(.is-pinned) { position: relative; top: 0; }
+    /* Tamna podloga iza snimke: bijela sekcija ispod traka se vidi tek kad se snimka počne smanjivati. */
+    .hero-track { position: relative; }
+    .hero-track::before {
+      content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--hero-h) + 30svh);
+      background: var(--night); opacity: var(--backdrop, 1); pointer-events: none;
+    }
+    /* Vrh snimke izranja iz boje iza sata. */
+    .hero-track .hero__scrim {
+      background:
+        linear-gradient(180deg, var(--night), rgba(14, 20, 32, .5) 60px, rgba(14, 20, 32, 0) 190px),
+        linear-gradient(180deg, rgba(8, 10, 14, 0) 55svh, rgba(8, 10, 14, .62) 100svh);
+    }
+  }
   .wall.is-waiting .wall__photo { visibility: hidden; }
   .wall.is-forming .wall__photo { pointer-events: none; }
   .wall__nav { transition: opacity .4s; }
